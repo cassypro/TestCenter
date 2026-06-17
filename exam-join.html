@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Join Exam - Test Center</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0b3d91 0%, #072c6a 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,.3);
+        }
+
+        header h1 {
+            font-size: 26px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .container {
+            flex: 1;
+            width: 95%;
+            max-width: 600px;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,.2);
+        }
+
+        .card h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #0b3d91;
+            font-size: 24px;
+        }
+
+        .exam-info-box {
+            background: #f0f5ff;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 5px solid #0b3d91;
+            margin-bottom: 25px;
+        }
+
+        .exam-info-box h3 {
+            color: #0b3d91;
+            margin-bottom: 15px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .info-value {
+            color: #666;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab-btn.active {
+            color: #0b3d91;
+            border-bottom-color: #0b3d91;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #0b3d91;
+            box-shadow: 0 0 8px rgba(11, 61, 145, 0.2);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #0b3d91 0%, #072c6a 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(11, 61, 145, 0.4);
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            border: 1px solid #c3e6cb;
+        }
+
+        .preview {
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        .preview img {
+            width: 100px;
+            height: 130px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #0b3d91;
+            display: none;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .links {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .links a {
+            color: #0b3d91;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .links a:hover {
+            text-decoration: underline;
+        }
+
+        footer {
+            background: #111;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .social {
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .social a {
+            color: white;
+            font-size: 18px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .social a:hover {
+            color: #667eea;
+            transform: scale(1.2);
+        }
+
+        @media(max-width: 768px) {
+            .card {
+                padding: 20px;
+            }
+
+            header h1 {
+                font-size: 20px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-wrap: wrap;
+            }
+
+            .tab-btn {
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>📖 Join Exam</h1>
+        <p>Test Center - Online Examination</p>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h2>Exam Details</h2>
+
+            <div class="exam-info-box">
+                <h3 id="examName">Loading...</h3>
+                <div class="info-row">
+                    <span class="info-label">Exam Type:</span>
+                    <span class="info-value" id="examType">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Exam Code:</span>
+                    <span class="info-value" id="examCode">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Expires:</span>
+                    <span class="info-value" id="expiryDate">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Approval Status:</span>
+                    <span class="info-value" id="approvalStatus">-</span>
+                </div>
+            </div>
+
+            <div class="error" id="errorMsg"></div>
+            <div class="success" id="successMsg"></div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('login')">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+                <button class="tab-btn" onclick="switchTab('register')">
+                    <i class="fas fa-user-plus"></i> Register
+                </button>
+            </div>
+
+            <!-- Login Tab -->
+            <div id="login" class="tab-content active">
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="loginStudentId">Student ID <span style="color: red;">*</span></label>
+                        <input type="text" id="loginStudentId" required placeholder="Enter your Student ID">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="loginPassword">Password <span style="color: red;">*</span></label>
+                        <input type="password" id="loginPassword" required placeholder="Enter your Password">
+                    </div>
+
+                    <button type="submit" class="btn">
+                        <i class="fas fa-sign-in-alt"></i> Login & Request Test
+                    </button>
+                </form>
+            </div>
+
+            <!-- Register Tab -->
+            <div id="register" class="tab-content">
+                <form id="registerForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="regName">Full Name <span style="color: red;">*</span></label>
+                            <input type="text" id="regName" required placeholder="Your name">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="regAge">Age <span style="color: red;">*</span></label>
+                            <input type="number" id="regAge" required placeholder="Age" min="1" max="100">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regEmail">Email ID <span style="color: red;">*</span></label>
+                        <input type="email" id="regEmail" required placeholder="your@email.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regMobile">Contact Number <span style="color: red;">*</span></label>
+                        <input type="tel" id="regMobile" required placeholder="10-digit number">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="regPhoto">Passport Size Photo <span style="color: red;">*</span></label>
+                        <input type="file" id="regPhoto" accept="image/*" required>
+                        <div class="preview">
+                            <img id="photoPreview" alt="Photo">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="regStudentId">Create Student ID <span style="color: red;">*</span></label>
+                            <input type="text" id="regStudentId" required placeholder="e.g., STU001">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="regPassword">Create Password <span style="color: red;">*</span></label>
+                            <input type="password" id="regPassword" required placeholder="Min 6 chars">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn">
+                        <i class="fas fa-user-plus"></i> Register & Request Test
+                    </button>
+                </form>
+            </div>
+
+            <div class="links">
+                <a href="exam-links.html">← Back</a> | <a href="home.html">Home</a>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <h3>Website Developer: Tushar Ingale</h3>
+        <p>Contact: 9356519902</p>
+        <div class="social">
+            <a href="https://instagram.com" target="_blank">
+                <i class="fab fa-instagram"></i>
+            </a>
+            <a href="https://youtube.com" target="_blank">
+                <i class="fab fa-youtube"></i>
+            </a>
+            <a href="https://wa.me/919356519902" target="_blank">
+                <i class="fab fa-whatsapp"></i>
+            </a>
+        </div>
+    </footer>
+
+    <script>
+        let examCode = null;
+        let examData = null;
+
+        function initPage() {
+            // Get exam code from URL
+            const params = new URLSearchParams(window.location.search);
+            examCode = params.get('code');
+
+            if (!examCode) {
+                showError('Invalid exam link!');
+                return;
+            }
+
+            loadExamData();
+        }
+
+        function loadExamData() {
+            const examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
+
+            if (!examLinks[examCode]) {
+                showError('Exam not found or link is invalid!');
+                return;
+            }
+
+            examData = examLinks[examCode];
+
+            // Check expiry
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const expiryDate = new Date(examData.expiryDate);
+            expiryDate.setHours(0, 0, 0, 0);
+
+            if (expiryDate < today) {
+                showError('This exam link has expired! Contact your instructor.');
+                return;
+            }
+
+            // Display exam info
+            document.getElementById('examName').textContent = examData.name;
+            document.getElementById('examType').textContent = examData.testType;
+            document.getElementById('examCode').textContent = examCode;
+            document.getElementById('expiryDate').textContent = examData.expiryDate;
+            document.getElementById('approvalStatus').textContent = examData.approved === true ? 'Approved' : 'Pending approval';
+        }
+
+        function switchTab(tab) {
+            // Hide all tabs
+            document.getElementById('login').classList.remove('active');
+            document.getElementById('register').classList.remove('active');
+
+            // Remove active from buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Photo preview
+        document.getElementById('regPhoto').addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('photoPreview');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Login Form
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const studentId = document.getElementById('loginStudentId').value.trim();
+            const password = document.getElementById('loginPassword').value;
+
+            const studentData = localStorage.getItem(studentId);
+
+            if (!studentData) {
+                showError('Student ID not found!');
+                return;
+            }
+
+            const student = JSON.parse(studentData);
+
+            if (student.password !== password) {
+                showError('Invalid password!');
+                return;
+            }
+
+            const studentForExam = {
+                ...student,
+                test: examData.testType
+            };
+
+            // Store exam context
+            localStorage.setItem('currentStudent', JSON.stringify(studentForExam));
+            localStorage.setItem('currentStudentId', studentId);
+            localStorage.setItem('currentExamCode', examCode);
+            localStorage.setItem('currentExamData', JSON.stringify(examData));
+
+            showSuccess('Login successful! Request sent. Wait for admin response.');
+            setTimeout(() => {
+                window.location.href = 'test.html?exam=' + examCode;
+            }, 1500);
+        });
+
+        // Register Form
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('regName').value.trim();
+            const age = document.getElementById('regAge').value;
+            const email = document.getElementById('regEmail').value.trim();
+            const mobile = document.getElementById('regMobile').value.trim();
+            const studentId = document.getElementById('regStudentId').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const photoPreview = document.getElementById('photoPreview');
+
+            if (!name || !age || !email || !mobile || !studentId || !password) {
+                showError('Please fill all fields!');
+                return;
+            }
+
+            if (password.length < 6) {
+                showError('Password must be at least 6 characters!');
+                return;
+            }
+
+            if (localStorage.getItem(studentId)) {
+                showError('Student ID already exists!');
+                return;
+            }
+
+            const studentData = {
+                name: name,
+                age: age,
+                email: email,
+                mobile: mobile,
+                studentid: studentId,
+                password: password,
+                photo: photoPreview.src || null,
+                test: examData.testType,
+                registrationDate: new Date().toLocaleString(),
+                testResults: []
+            };
+
+            localStorage.setItem(studentId, JSON.stringify(studentData));
+
+            // Store exam context
+            localStorage.setItem('currentStudent', JSON.stringify(studentData));
+            localStorage.setItem('currentStudentId', studentId);
+            localStorage.setItem('currentExamCode', examCode);
+            localStorage.setItem('currentExamData', JSON.stringify(examData));
+
+            showSuccess('Registration successful! Request sent. Wait for admin response.');
+            setTimeout(() => {
+                window.location.href = 'test.html?exam=' + examCode;
+            }, 1500);
+        });
+
+        function showError(msg) {
+            const errorDiv = document.getElementById('errorMsg');
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+        }
+
+        function showSuccess(msg) {
+            const successDiv = document.getElementById('successMsg');
+            successDiv.textContent = msg;
+            successDiv.style.display = 'block';
+        }
+
+        // Initialize page
+        window.addEventListener('load', initPage);
+    </script>
+
+</body>
+</html>

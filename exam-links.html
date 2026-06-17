@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Links - Test Center</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0b3d91 0%, #072c6a 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,.3);
+        }
+
+        header h1 {
+            font-size: 26px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .container {
+            flex: 1;
+            width: 95%;
+            max-width: 700px;
+            margin: 40px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,.2);
+        }
+
+        .card h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #0b3d91;
+            font-size: 24px;
+        }
+
+        .exam-link-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .exam-link-input input {
+            flex: 1;
+            min-width: 250px;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .exam-link-input input:focus {
+            outline: none;
+            border-color: #0b3d91;
+            box-shadow: 0 0 8px rgba(11, 61, 145, 0.2);
+        }
+
+        .btn {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #0b3d91 0%, #072c6a 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(11, 61, 145, 0.4);
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            border: 1px solid #f5c6cb;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            border: 1px solid #c3e6cb;
+        }
+
+        .exam-list {
+            margin-top: 25px;
+        }
+
+        .exam-item {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border-left: 4px solid #0b3d91;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .exam-info {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .exam-code {
+            font-weight: bold;
+            color: #0b3d91;
+            font-size: 16px;
+            margin-bottom: 5px;
+            word-break: break-all;
+        }
+
+        .exam-details {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .exam-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-copy {
+            padding: 8px 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-copy:hover {
+            background: #5568d3;
+        }
+
+        .btn-delete {
+            padding: 8px 15px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-delete:hover {
+            background: #c0392b;
+        }
+
+        .link-display {
+            background: #e8f0ff;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 10px;
+            word-break: break-all;
+            font-size: 13px;
+            border: 1px solid #0b3d91;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+        }
+
+        .empty-state i {
+            font-size: 40px;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+        }
+
+        .tab-btn.active {
+            color: #0b3d91;
+            border-bottom-color: #0b3d91;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"], 
+        input[type="date"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        input[type="date"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #0b3d91;
+            box-shadow: 0 0 8px rgba(11, 61, 145, 0.2);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            margin-top: 10px;
+        }
+
+        .links {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .links a {
+            color: #0b3d91;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .links a:hover {
+            text-decoration: underline;
+        }
+
+        footer {
+            background: #111;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .social {
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .social a {
+            color: white;
+            font-size: 18px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .social a:hover {
+            color: #667eea;
+            transform: scale(1.2);
+        }
+
+        @media(max-width: 768px) {
+            .card {
+                padding: 20px;
+            }
+
+            header h1 {
+                font-size: 20px;
+            }
+
+            .exam-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .exam-actions {
+                width: 100%;
+            }
+
+            .exam-link-input {
+                flex-direction: column;
+            }
+
+            .exam-link-input input {
+                min-width: 100%;
+            }
+
+            .tabs {
+                flex-wrap: wrap;
+            }
+
+            .tab-btn {
+                padding: 10px 15px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🔗 Exam Links</h1>
+        <p>Create and Manage Exam Access Links</p>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('create')">
+                    <i class="fas fa-plus-circle"></i> Create Link
+                </button>
+                <button class="tab-btn" onclick="switchTab('join')">
+                    <i class="fas fa-sign-in-alt"></i> Join Exam
+                </button>
+            </div>
+
+            <!-- Create Tab -->
+            <div id="create" class="tab-content active">
+                <h2>Create Exam Link</h2>
+                <div class="error" id="errorMsg"></div>
+                <div class="success" id="successMsg"></div>
+
+                <form id="createLinkForm">
+                    <div class="form-group">
+                        <label for="testSelect">Select Test Type <span style="color: red;">*</span></label>
+                        <select id="testSelect" required>
+                            <option value="">Choose Test</option>
+                            <option value="IQ Test">IQ Test</option>
+                            <option value="NEURO CARE TEST">NEURO CARE TEST</option>
+                            <option value="Phase Test">Phase Test</option>
+                            <option value="Satyavijayte Test">Satyavijayte Test</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="linkName">Exam Name <span style="color: red;">*</span></label>
+                        <input type="text" id="linkName" required placeholder="e.g., Weekly IQ Test - Jan 2024">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="expiryDate">Expiry Date <span style="color: red;">*</span></label>
+                        <input type="date" id="expiryDate" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-link"></i> Generate Exam Link
+                    </button>
+                </form>
+
+                <div class="exam-list">
+                    <h3 style="color: #0b3d91; margin-bottom: 15px;">Active Exam Links</h3>
+                    <div id="activeLinks"></div>
+                </div>
+            </div>
+
+            <!-- Join Tab -->
+            <div id="join" class="tab-content">
+                <h2>Join Exam via Link</h2>
+                <div class="error" id="joinErrorMsg"></div>
+
+                <div class="form-group">
+                    <label for="examCode">Enter Exam Code or Link <span style="color: red;">*</span></label>
+                    <div class="exam-link-input">
+                        <input type="text" id="examCode" placeholder="Paste exam code or full link here...">
+                        <button type="button" class="btn" onclick="joinExam()">
+                            <i class="fas fa-arrow-right"></i> Join
+                        </button>
+                    </div>
+                </div>
+
+                <div style="background: #f0f5ff; padding: 15px; border-radius: 8px; margin-top: 20px; border-left: 4px solid #0b3d91;">
+                    <h4 style="color: #0b3d91; margin-bottom: 10px;">How to Join Exam?</h4>
+                    <ol style="margin-left: 20px; color: #666; line-height: 1.8;">
+                        <li>Get exam code/link from your instructor</li>
+                        <li>Paste it in the field above</li>
+                        <li>Click "Join" button</li>
+                        <li>Login with your Student ID (or create new)</li>
+                        <li>Wait for admin Test Accept, then start your test</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="links">
+                <a href="home.html">← Back to Home</a>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <h3>Website Developer: Tushar Ingale</h3>
+        <p>Contact: 9356519902</p>
+        <div class="social">
+            <a href="https://instagram.com" target="_blank">
+                <i class="fab fa-instagram"></i>
+            </a>
+            <a href="https://youtube.com" target="_blank">
+                <i class="fab fa-youtube"></i>
+            </a>
+            <a href="https://wa.me/919356519902" target="_blank">
+                <i class="fab fa-whatsapp"></i>
+            </a>
+        </div>
+    </footer>
+
+    <script>
+        function switchTab(tab) {
+            // Hide all tabs
+            document.getElementById('create').classList.remove('active');
+            document.getElementById('join').classList.remove('active');
+
+            // Remove active from buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+
+            if (tab === 'create') {
+                loadActiveLinks();
+            }
+        }
+
+        function generateExamCode() {
+            return 'EXAM' + Math.random().toString(36).substring(2, 10).toUpperCase();
+        }
+
+        document.getElementById('createLinkForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const testType = document.getElementById('testSelect').value;
+            const linkName = document.getElementById('linkName').value.trim();
+            const expiryDate = document.getElementById('expiryDate').value;
+
+            if (!testType || !linkName || !expiryDate) {
+                showError('Please fill all fields!');
+                return;
+            }
+
+            // Validate expiry date
+            const selectedDate = new Date(expiryDate);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            if (selectedDate < today) {
+                showError('Expiry date must be in the future!');
+                return;
+            }
+
+            const examCode = generateExamCode();
+            const examLink = window.location.origin + window.location.pathname.replace('exam-links.html', 'exam-join.html') + '?code=' + examCode;
+
+            const examData = {
+                code: examCode,
+                name: linkName,
+                testType: testType,
+                expiryDate: expiryDate,
+                createdDate: new Date().toLocaleString(),
+                students: [],
+                approved: false
+            };
+
+            // Save to localStorage
+            let examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
+            examLinks[examCode] = examData;
+            localStorage.setItem('examLinks', JSON.stringify(examLinks));
+
+            showSuccess('Exam link created successfully!');
+
+            // Display the link
+            setTimeout(() => {
+                document.getElementById('linkName').value = '';
+                document.getElementById('testSelect').value = '';
+                document.getElementById('expiryDate').value = '';
+                loadActiveLinks();
+            }, 1500);
+        });
+
+        function loadActiveLinks() {
+            const examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
+            const container = document.getElementById('activeLinks');
+            const isAdmin = localStorage.getItem('adminLoggedIn') === 'true';
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            let activeLinksCount = 0;
+            let html = '';
+
+            for (const code in examLinks) {
+                const exam = examLinks[code];
+                const expiryDate = new Date(exam.expiryDate);
+                expiryDate.setHours(0, 0, 0, 0);
+
+                if (expiryDate >= today) {
+                    activeLinksCount++;
+                    const examLink = window.location.origin + window.location.pathname.replace('exam-links.html', 'exam-join.html') + '?code=' + code;
+                    const daysLeft = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+                    const statusColor = daysLeft <= 1 ? '#e74c3c' : '#27ae60';
+                    const approved = exam.approved === true;
+                    const approvalLabel = approved ? 'Accepted' : 'Pending approval';
+                    const approvalColor = approved ? '#27ae60' : '#e67e22';
+
+                    html += `
+                        <div class="exam-item">
+                            <div class="exam-info">
+                                <div class="exam-code">${exam.name}</div>
+                                <div class="exam-details">
+                                    <strong>Code:</strong> ${code} | 
+                                    <strong>Type:</strong> ${exam.testType} | 
+                                    <strong>Expires:</strong> ${exam.expiryDate} 
+                                    <span style="color: ${statusColor};">(${daysLeft} day${daysLeft !== 1 ? 's' : ''} left)</span>
+                                </div>
+                                <div class="exam-details" style="margin-top:6px;">
+                                    <strong>Status:</strong> <span style="color: ${approvalColor};">${approvalLabel}</span>
+                                </div>
+                                <div class="link-display">${examLink}</div>
+                            </div>
+                            <div class="exam-actions">
+                                <button class="btn-copy" onclick="copyLink('${examLink}')">
+                                    <i class="fas fa-copy"></i> Copy Link
+                                </button>
+                                <button class="btn-copy" onclick="copyCode('${code}')" style="background: #f39c12;">
+                                    <i class="fas fa-copy"></i> Copy Code
+                                </button>
+                                ${isAdmin ? (approved ? `<button class="btn-copy" style="background: #95a5a6; cursor: not-allowed;">Accepted</button>` : `<button class="btn-copy" style="background: #27ae60;" onclick="approveExam('${code}')"><i class="fas fa-check-circle"></i> Test Accept</button>`) : ''}
+                                <button class="btn-delete" onclick="deleteLink('${code}')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            if (activeLinksCount === 0) {
+                html = `
+                    <div class="empty-state">
+                        <i class="fas fa-link"></i>
+                        <p>No active exam links yet. Create one above!</p>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        function copyLink(link) {
+            navigator.clipboard.writeText(link).then(() => {
+                alert('Link copied to clipboard!');
+            });
+        }
+
+        function copyCode(code) {
+            navigator.clipboard.writeText(code).then(() => {
+                alert('Code copied to clipboard!');
+            });
+        }
+
+        function deleteLink(code) {
+            if (confirm('Are you sure you want to delete this exam link?')) {
+                let examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
+                delete examLinks[code];
+                localStorage.setItem('examLinks', JSON.stringify(examLinks));
+                loadActiveLinks();
+                alert('Exam link deleted!');
+            }
+        }
+
+        function approveExam(code) {
+            let examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
+            if (!examLinks[code]) {
+                alert('Exam not found.');
+                return;
+            }
+            examLinks[code].approved = true;
+            localStorage.setItem('examLinks', JSON.stringify(examLinks));
+
+            const requests = JSON.parse(localStorage.getItem('testApprovalRequests') || '{}');
+            const requestId = `exam:${code}`;
+            if (requests[requestId]) {
+                requests[requestId].status = 'approved';
+                requests[requestId].approvedDate = new Date().toLocaleString();
+                requests[requestId].lastUpdated = requests[requestId].approvedDate;
+                localStorage.setItem('testApprovalRequests', JSON.stringify(requests));
+            }
+
+            loadActiveLinks();
+            alert('Test accepted. Students can now begin the test.');
+        }
+
+        function joinExam() {
+            const examCode = document.getElementById('examCode').value.trim().toUpperCase();
+
+            if (!examCode) {
+                showJoinError('Please enter exam code or link!');
+                return;
+            }
+
+            // Extract code from URL if full link is provided
+            let code = examCode;
+            if (examCode.includes('code=')) {
+                code = examCode.split('code=')[1];
+            }
+
+            const examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
+
+            if (!examLinks[code]) {
+                showJoinError('Invalid exam code! Please check and try again.');
+                return;
+            }
+
+            const exam = examLinks[code];
+
+            // Check expiry
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const expiryDate = new Date(exam.expiryDate);
+            expiryDate.setHours(0, 0, 0, 0);
+
+            if (expiryDate < today) {
+                showJoinError('This exam link has expired!');
+                return;
+            }
+
+            // Store exam session
+            localStorage.setItem('selectedExamCode', code);
+            localStorage.setItem('selectedExamData', JSON.stringify(exam));
+
+            // Redirect to join page
+            window.location.href = 'exam-join.html?code=' + code;
+        }
+
+        function showError(msg) {
+            const errorDiv = document.getElementById('errorMsg');
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function showSuccess(msg) {
+            const successDiv = document.getElementById('successMsg');
+            successDiv.textContent = msg;
+            successDiv.style.display = 'block';
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function showJoinError(msg) {
+            const errorDiv = document.getElementById('joinErrorMsg');
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Load links on page load
+        window.addEventListener('load', loadActiveLinks);
+    </script>
+
+</body>
+</html>

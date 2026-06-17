@@ -1,0 +1,12 @@
+[eval]:1
+http=require('http'),fs=require('fs'),path=require('path'),root=process.cwd(),types={'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.css':'text/css;charset=utf-8'};http.createServer((req,res)=>{url=new
+                                                                                                                                                                                                                                   
+Expression expected
+
+SyntaxError: Unexpected end of input
+    at makeContextifyScript (node:internal/vm:194:14)
+    at compileScript (node:internal/process/execution:388:10)
+    at evalTypeScript (node:internal/process/execution:260:22)
+    at node:internal/main/eval_string:71:3
+
+Node.js v24.15.0

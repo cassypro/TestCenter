@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Test - Test Center</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: #f4f6f9;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0b3d91 0%, #072c6a 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,.3);
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        header .title {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .test-info {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .timer {
+            background: rgba(255,255,255,0.2);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .timer.warning {
+            background: #ff6b6b;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.5; }
+        }
+
+        .student-info {
+            background: rgba(255,255,255,0.1);
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 900px;
+            margin: 20px auto;
+            padding-bottom: 100px;
+        }
+
+        .test-notes {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 5px solid #0b3d91;
+            box-shadow: 0 2px 10px rgba(0,0,0,.1);
+        }
+
+        .test-notes h3 {
+            color: #0b3d91;
+            margin-bottom: 10px;
+        }
+
+        .test-notes p {
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .questions-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .question-box {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.1);
+        }
+
+        .question-number {
+            background: #0b3d91;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 600;
+            line-height: 1.5;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .option {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .option:hover {
+            border-color: #0b3d91;
+            background: #f0f5ff;
+        }
+
+        .option input[type="radio"] {
+            margin-right: 10px;
+            cursor: pointer;
+            accent-color: #0b3d91;
+        }
+
+        .option.selected {
+            background: #e8f0ff;
+            border-color: #0b3d91;
+        }
+
+        .submit-section {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            padding: 20px;
+            box-shadow: 0 -4px 15px rgba(0,0,0,.1);
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn-submit {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            color: white;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(39, 174, 96, 0.4);
+        }
+
+        .btn-exit {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+        }
+
+        .btn-exit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(231, 76, 60, 0.4);
+        }
+
+        .progress-bar {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.1);
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .progress-fill {
+            width: 100%;
+            height: 25px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #0b3d91 0%, #072c6a 100%);
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        footer {
+            background: #111;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .social {
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .social a {
+            color: white;
+            font-size: 18px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .social a:hover {
+            color: #667eea;
+            transform: scale(1.2);
+        }
+
+        @media(max-width: 768px) {
+            header {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            header h1 {
+                font-size: 18px;
+            }
+
+            .timer, .student-info {
+                font-size: 14px;
+            }
+
+            .question-box {
+                padding: 15px;
+            }
+
+            .question-text {
+                font-size: 15px;
+            }
+
+            .submit-section {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="title">
+            <h1 id="testName">Test Name</h1>
+            <p style="font-size: 14px;">Online Examination</p>
+        </div>
+        <div class="test-info">
+            <div class="timer" id="timer">
+                <i class="fas fa-clock"></i> <span id="timerDisplay">00:00</span>
+            </div>
+            <div class="student-info" id="studentInfo">
+                Student
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="test-notes">
+            <h3>📝 Test Instructions</h3>
+            <p id="testNotes">
+                • This is an objective test with multiple-choice questions.<br>
+                • Each question has 3-4 options. Select the correct answer.<br>
+                • The test is timed. Manage your time wisely.<br>
+                • You cannot go back to previous questions after moving forward.<br>
+                • Click "Submit Test" when you are ready to submit your answers.
+            </p>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-info">
+                <span>Progress: <span id="questionProgress">0</span>/<span id="totalQuestions">0</span></span>
+                <span>Answered: <span id="answeredCount">0</span> questions</span>
+            </div>
+            <div class="progress-fill">
+                <div class="progress-fill-bar" id="progressBar" style="width: 0%">
+                    <span id="progressPercent">0%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="questions-container" id="questionsContainer">
+            <!-- Questions will be loaded here -->
+        </div>
+    </div>
+
+    <div class="submit-section">
+        <button class="btn btn-submit" onclick="submitTest()">
+            <i class="fas fa-paper-plane"></i> Submit Test
+        </button>
+        <button class="btn btn-exit" onclick="exitTest()">
+            <i class="fas fa-times"></i> Exit
+        </button>
+    </div>
+
+    <footer>
+        <h3>Website Developer: Tushar Ingale</h3>
+        <p>Contact: 9356519902</p>
+        <div class="social">
+            <a href="https://instagram.com" target="_blank">
+                <i class="fab fa-instagram"></i>
+            </a>
+            <a href="https://youtube.com" target="_blank">
+                <i class="fab fa-youtube"></i>
+            </a>
+            <a href="https://wa.me/919356519902" target="_blank">
+                <i class="fab fa-whatsapp"></i>
+            </a>
+        </div>
+    </footer>
+
+    <script src="questions.js"></script>
+    <script>
+        let currentTest = null;
+        let currentStudent = null;
+        let testStartTime = null;
+        let testDuration = 3600; // 1 hour in seconds
+        let timerInterval = null;
+        let approvalCheckInterval = null;
+        let userAnswers = {};
+        let examCode = null;
+        let examData = null;
+        let approvalRequestId = null;
+        const APPROVAL_REQUESTS_KEY = 'testApprovalRequests';
+        const originalTestNotes = `• This is an objective test with multiple-choice questions.<br>                • Each question has 3-4 options. Select the correct answer.<br>                • The test is timed. Manage your time wisely.<br>                • You cannot go back to previous questions after moving forward.<br>                • Click "Submit Test" when you are ready to submit your answers.`;
+
+        // Initialize test
+        function initTest() {
+            const student = localStorage.getItem('currentStudent');
+            if (!student) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            currentStudent = JSON.parse(student);
+            
+            // Check for exam context
+            const params = new URLSearchParams(window.location.search);
+            examCode = params.get('exam');
+            
+            if (examCode) {
+                const examDataStr = localStorage.getItem('currentExamData');
+                if (examDataStr) {
+                    examData = JSON.parse(examDataStr);
+                } else {
+                    const examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
+                    examData = examLinks[examCode];
+                }
+            }
+
+            const testName = currentStudent.test;
+
+            // Get questions based on test type
+            if (testName === 'Iq Test') {
+                currentTest = getIQTestQuestions();
+            } else if (testName === 'Neuro Care Test') {
+                currentTest = getNeuroTestQuestions();
+            } else if (testName === 'Phase Test') {
+                currentTest = getPhaseTestQuestions();
+            }
+
+            // Set up UI
+            document.getElementById('testName').textContent = testName;
+            document.getElementById('studentInfo').textContent = `👤 ${currentStudent.name} (ID: ${currentStudent.studentid})`;
+            document.getElementById('totalQuestions').textContent = currentTest.questions.length;
+
+            approvalRequestId = getApprovalRequestId();
+            if (!isTestApproved()) {
+                createOrUpdateApprovalRequest();
+                showWaitingMessage();
+                startApprovalPolling();
+                return;
+            }
+
+            startExam();
+        }
+
+        function getApprovalRequests() {
+            try {
+                return JSON.parse(localStorage.getItem(APPROVAL_REQUESTS_KEY) || '{}');
+            } catch (error) {
+                return {};
+            }
+        }
+
+        function saveApprovalRequests(requests) {
+            localStorage.setItem(APPROVAL_REQUESTS_KEY, JSON.stringify(requests));
+        }
+
+        function getApprovalRequestId() {
+            if (examCode) {
+                return `exam:${examCode}`;
+            }
+
+            let sessionId = localStorage.getItem('currentTestSessionId');
+            if (!sessionId) {
+                sessionId = `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
+                localStorage.setItem('currentTestSessionId', sessionId);
+            }
+
+            const requestId = `student:${currentStudent.studentid}:${sessionId}`;
+            localStorage.setItem('currentApprovalRequestId', requestId);
+            return requestId;
+        }
+
+        function getFreshExamData() {
+            if (!examCode) {
+                return null;
+            }
+
+            const examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
+            if (examLinks[examCode]) {
+                examData = examLinks[examCode];
+                localStorage.setItem('currentExamData', JSON.stringify(examData));
+            }
+
+            return examData;
+        }
+
+        function isTestApproved() {
+            if (examCode) {
+                const latestExam = getFreshExamData();
+                return latestExam && latestExam.approved === true;
+            }
+
+            const requests = getApprovalRequests();
+            return requests[approvalRequestId] && requests[approvalRequestId].status === 'approved';
+        }
+
+        function createOrUpdateApprovalRequest() {
+            const requests = getApprovalRequests();
+            const existingRequest = requests[approvalRequestId] || {};
+            const now = new Date().toLocaleString();
+            const waitingStudents = Array.isArray(existingRequest.waitingStudents) ? existingRequest.waitingStudents : [];
+            const waitingStudent = {
+                studentId: currentStudent.studentid,
+                studentName: currentStudent.name,
+                testName: currentStudent.test,
+                joinedAt: now,
+                lastSeen: now
+            };
+            const studentIndex = waitingStudents.findIndex(student => student.studentId === currentStudent.studentid);
+
+            if (studentIndex === -1) {
+                waitingStudents.push(waitingStudent);
+            } else {
+                waitingStudents[studentIndex] = {
+                    ...waitingStudents[studentIndex],
+                    testName: currentStudent.test,
+                    lastSeen: now
+                };
+            }
+
+            requests[approvalRequestId] = {
+                id: approvalRequestId,
+                type: examCode ? 'group' : 'student',
+                status: existingRequest.status === 'approved' ? 'approved' : 'pending',
+                testName: currentStudent.test,
+                examCode: examCode || null,
+                examName: examData ? examData.name : null,
+                studentId: currentStudent.studentid,
+                studentName: currentStudent.name,
+                requestDate: existingRequest.requestDate || now,
+                lastUpdated: now,
+                waitingStudents: waitingStudents
+            };
+
+            saveApprovalRequests(requests);
+        }
+
+        function loadQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+
+            currentTest.questions.forEach((q, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'question-box';
+                questionDiv.id = `question-${index}`;
+
+                let optionsHTML = '';
+                q.options.forEach((option, optIndex) => {
+                    const optionId = `option-${index}-${optIndex}`;
+                    optionsHTML += `
+                        <label class="option">
+                            <input type="radio" name="question-${index}" value="${option}" 
+                                   id="${optionId}" onchange="updateAnswer(${index}, '${option}')">
+                            <span>${option}</span>
+                        </label>
+                    `;
+                });
+
+                questionDiv.innerHTML = `
+                    <div class="question-number">${index + 1}</div>
+                    <div class="question-text">${q.question}</div>
+                    <div class="options">${optionsHTML}</div>
+                `;
+
+                container.appendChild(questionDiv);
+            });
+        }
+
+        function updateAnswer(questionIndex, answer) {
+            userAnswers[questionIndex] = answer;
+            updateProgress();
+
+            // Mark option as selected
+            const questionBox = document.getElementById(`question-${questionIndex}`);
+            const options = questionBox.querySelectorAll('.option');
+            options.forEach(opt => {
+                if (opt.querySelector('input').checked) {
+                    opt.classList.add('selected');
+                } else {
+                    opt.classList.remove('selected');
+                }
+            });
+        }
+
+        function updateProgress() {
+            const answered = Object.keys(userAnswers).length;
+            const total = currentTest.questions.length;
+            const percent = Math.round((answered / total) * 100);
+
+            document.getElementById('questionProgress').textContent = answered;
+            document.getElementById('answeredCount').textContent = answered;
+            document.getElementById('progressBar').style.width = percent + '%';
+            document.getElementById('progressPercent').textContent = percent + '%';
+        }
+
+        function showWaitingMessage() {
+            document.getElementById('testName').textContent = `${currentStudent.test} (Waiting for Approval)`;
+            document.getElementById('testNotes').innerHTML = `- Wait for admin response.<br>                - Your test request has been sent to the admin dashboard.<br>                - Questions will appear automatically after Test Accept.`;
+            document.querySelector('.progress-bar').style.display = 'none';
+            document.querySelector('.submit-section').style.display = 'none';
+            document.querySelector('.test-info').style.display = 'none';
+
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = `
+                <div class="question-box" style="text-align:center; padding:40px;">
+                    <h2>Wait for admin response</h2>
+                    <p style="color:#555; line-height:1.8;">Your test request is pending. Once the admin clicks Test Accept, the exam will become visible here.</p>
+                    <p style="margin-top: 15px; color: #0b3d91;">Checking approval status every 5 seconds...</p>
+                </div>
+            `;
+        }
+
+        function startApprovalPolling() {
+            approvalCheckInterval = setInterval(() => {
+                if (isTestApproved()) {
+                    clearInterval(approvalCheckInterval);
+                    showApprovalStarted();
+                    setTimeout(() => {
+                        startExam();
+                    }, 1200);
+                }
+            }, 5000);
+        }
+
+        function showApprovalStarted() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = `
+                <div class="question-box" style="text-align:center; padding:40px;">
+                    <h2>Exam Approved</h2>
+                    <p style="color:#555; line-height:1.8;">The examiner has approved this exam. The test will start shortly.</p>
+                </div>
+            `;
+        }
+
+        function startExam() {
+            clearInterval(timerInterval);
+            clearInterval(approvalCheckInterval);
+            document.querySelector('.submit-section').style.display = 'flex';
+            document.querySelector('.test-info').style.display = 'flex';
+            document.querySelector('.progress-bar').style.display = 'block';
+            document.getElementById('testName').textContent = currentStudent.test;
+            document.getElementById('testNotes').innerHTML = originalTestNotes;
+            document.getElementById('questionProgress').textContent = 0;
+            document.getElementById('answeredCount').textContent = 0;
+            document.getElementById('progressBar').style.width = '0%';
+            userAnswers = {};
+            loadQuestions();
+            testStartTime = Math.floor(Date.now() / 1000);
+            startTimer();
+        }
+
+        function finishApprovalRequest(status) {
+            if (!approvalRequestId) {
+                localStorage.removeItem('currentApprovalRequestId');
+                localStorage.removeItem('currentTestSessionId');
+                return;
+            }
+
+            const requests = getApprovalRequests();
+            const request = requests[approvalRequestId];
+
+            if (request) {
+                if (examCode && Array.isArray(request.waitingStudents)) {
+                    request.waitingStudents = request.waitingStudents.filter(student => student.studentId !== currentStudent.studentid);
+                    request.lastUpdated = new Date().toLocaleString();
+                } else if (!examCode) {
+                    request.status = status;
+                    request.completedDate = new Date().toLocaleString();
+                    request.lastUpdated = request.completedDate;
+                }
+
+                requests[approvalRequestId] = request;
+                saveApprovalRequests(requests);
+            }
+
+            localStorage.removeItem('currentApprovalRequestId');
+            localStorage.removeItem('currentTestSessionId');
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor(Date.now() / 1000) - testStartTime;
+                const remaining = testDuration - elapsed;
+
+                if (remaining <= 0) {
+                    clearInterval(timerInterval);
+                    submitTest();
+                    return;
+                }
+
+                const minutes = Math.floor(remaining / 60);
+                const seconds = remaining % 60;
+                document.getElementById('timerDisplay').textContent = 
+                    `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+                // Warning when time is running out
+                const timerElement = document.getElementById('timer');
+                if (remaining <= 300) { // Last 5 minutes
+                    timerElement.classList.add('warning');
+                } else {
+                    timerElement.classList.remove('warning');
+                }
+            }, 1000);
+        }
+
+        function submitTest() {
+            clearInterval(timerInterval);
+            clearInterval(approvalCheckInterval);
+
+            const isSurvey = currentStudent.test === 'Satyavijayte Test';
+            let score = 0;
+            if (!isSurvey) {
+                currentTest.questions.forEach((q, index) => {
+                    if (userAnswers[index] === q.correct) {
+                        score++;
+                    }
+                });
+            }
+
+            const answered = Object.keys(userAnswers).length;
+            const percentage = isSurvey ? 0 : Math.round((score / currentTest.questions.length) * 100);
+
+            // Store results
+            const testResult = {
+                studentId: currentStudent.studentid,
+                studentName: currentStudent.name,
+                testName: currentStudent.test,
+                examCode: examCode || 'direct-login',
+                date: new Date().toLocaleString(),
+                totalQuestions: currentTest.questions.length,
+                answered: answered,
+                score: score,
+                percentage: percentage,
+                answers: userAnswers,
+                isSurvey: isSurvey
+            };
+
+            // Save to student record
+            let studentData = JSON.parse(localStorage.getItem(currentStudent.studentid));
+            if (!studentData.testResults) {
+                studentData.testResults = [];
+            }
+            studentData.testResults.push(testResult);
+            localStorage.setItem(currentStudent.studentid, JSON.stringify(studentData));
+
+            // Update exam link students list if from exam
+            if (examCode && examData) {
+                let examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
+                if (examLinks[examCode]) {
+                    if (!examLinks[examCode].students) {
+                        examLinks[examCode].students = [];
+                    }
+                    const studentIndex = examLinks[examCode].students.findIndex(s => s.studentId === currentStudent.studentid);
+                    if (studentIndex === -1) {
+                        examLinks[examCode].students.push({
+                            studentId: currentStudent.studentid,
+                            studentName: currentStudent.name,
+                            score: score,
+                            totalQuestions: currentTest.questions.length,
+                            percentage: testResult.percentage,
+                            date: testResult.date
+                        });
+                    } else {
+                        examLinks[examCode].students[studentIndex] = {
+                            studentId: currentStudent.studentid,
+                            studentName: currentStudent.name,
+                            score: score,
+                            totalQuestions: currentTest.questions.length,
+                            percentage: testResult.percentage,
+                            date: testResult.date
+                        };
+                    }
+                    localStorage.setItem('examLinks', JSON.stringify(examLinks));
+                }
+            }
+
+            finishApprovalRequest('completed');
+
+            // Clear current student session
+            localStorage.removeItem('currentStudent');
+            localStorage.removeItem('currentStudentId');
+            localStorage.removeItem('currentExamCode');
+            localStorage.removeItem('currentExamData');
+
+            // Show success popup
+            showSuccessPopup(testResult);
+        }
+
+        function showSuccessPopup(result) {
+            const popup = document.createElement('div');
+            popup.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: white;
+                padding: 40px;
+                border-radius: 15px;
+                box-shadow: 0 8px 25px rgba(0,0,0,.3);
+                z-index: 1000;
+                text-align: center;
+                min-width: 300px;
+                animation: popupSlide 0.3s ease;
+            `;
+
+            popup.innerHTML = `
+                <i class="fas fa-check-circle" style="font-size: 60px; color: #27ae60; margin-bottom: 20px;"></i>
+                <h2 style="color: #0b3d91; margin-bottom: 10px;">Test Submitted Successfully!</h2>
+                <p style="color: #666; margin-bottom: 20px;">
+                    Your test has been submitted and recorded.<br>
+                    Score: <strong>${result.score}/${result.totalQuestions}</strong> 
+                    (${result.percentage}%)
+                </p>
+                <button onclick="window.location.href='home.html'" style="
+                    padding: 12px 30px;
+                    background: linear-gradient(135deg, #0b3d91 0%, #072c6a 100%);
+                    color: white;
+                    border: none;
+                    border-radius: 8px;
+                    cursor: pointer;
+                    font-weight: bold;
+                    font-size: 16px;
+                ">
+                    Back to Home
+                </button>
+            `;
+
+            document.body.appendChild(popup);
+
+            // Add animation
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes popupSlide {
+                    from {
+                        opacity: 0;
+                        transform: translate(-50%, -60%);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translate(-50%, -50%);
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+        }
+
+        function exitTest() {
+            if (confirm('Are you sure you want to exit the test? Your answers will not be saved.')) {
+                clearInterval(timerInterval);
+                clearInterval(approvalCheckInterval);
+                finishApprovalRequest('cancelled');
+                localStorage.removeItem('currentStudent');
+                localStorage.removeItem('currentStudentId');
+                localStorage.removeItem('currentExamCode');
+                localStorage.removeItem('currentExamData');
+                window.location.href = 'home.html';
+            }
+        }
+
+        // Initialize when page loads
+        window.addEventListener('load', initTest);
+    </script>
+
+</body>
+</html>

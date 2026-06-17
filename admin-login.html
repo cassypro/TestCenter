@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - Test Center</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            padding: 25px 20px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,.3);
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .container {
+            flex: 1;
+            width: 95%;
+            max-width: 450px;
+            margin: 40px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,.2);
+        }
+
+        .card h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #1a1a2e;
+            font-size: 24px;
+        }
+
+        .admin-badge {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 40px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #f5576c;
+            box-shadow: 0 0 8px rgba(245, 87, 108, 0.2);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .links {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .links a {
+            color: #f5576c;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .links a:hover {
+            color: #d63447;
+            text-decoration: underline;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            border: 1px solid #f5c6cb;
+        }
+
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #bee5eb;
+            font-size: 14px;
+        }
+
+        footer {
+            background: #111;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .social {
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .social a {
+            color: white;
+            font-size: 20px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+
+        .social a:hover {
+            color: #f5576c;
+            transform: scale(1.2);
+        }
+
+        @media(max-width: 600px) {
+            .card {
+                padding: 25px;
+            }
+
+            header h1 {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>SATYAVIJAYTE BAHU-UDDESHIYA SEVA BHAVI MANDAL</h1>
+        <p>Sambhaji Nagar, Maharashtra</p>
+        <p style="font-size: 14px; opacity: 0.85; margin-top: 8px;">All students are advised that the answers you give to these questions must be completely truthful.</p>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <div class="admin-badge">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <h2>Admin Login</h2>
+
+            <div class="error" id="errorMsg"></div>
+
+            <form id="adminLoginForm">
+                <div class="form-group">
+                    <label for="adminid">Admin ID</label>
+                    <input type="text" id="adminid" required placeholder="Enter Admin ID">
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" required placeholder="Enter Password">
+                </div>
+
+                <button type="submit" class="btn">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+            </form>
+
+            <div class="links">
+                <a href="home.html">← Back to Home</a>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <h3>Website Developer: Tushar Ingale</h3>
+        <p>Contact: 9356519902</p>
+        <div class="social">
+            <a href="https://instagram.com" target="_blank">
+                <i class="fab fa-instagram"></i>
+            </a>
+            <a href="https://youtube.com" target="_blank">
+                <i class="fab fa-youtube"></i>
+            </a>
+            <a href="https://wa.me/919356519902" target="_blank">
+                <i class="fab fa-whatsapp"></i>
+            </a>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('adminLoginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const adminid = document.getElementById('adminid').value.trim();
+            const password = document.getElementById('password').value;
+            
+            // Admin credentials
+            const validAdminId = 'Tushar';
+            const validPassword = 'Tushar@9356';
+            
+            if (adminid !== validAdminId || password !== validPassword) {
+                showError('Invalid Admin ID or Password!');
+                return;
+            }
+            
+            // Store admin session
+            localStorage.setItem('adminLoggedIn', 'true');
+            localStorage.setItem('adminId', adminid);
+            
+            // Redirect to dashboard
+            window.location.href = 'dashboard.html';
+        });
+
+        function showError(msg) {
+            const errorDiv = document.getElementById('errorMsg');
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+    </script>
+
+</body>
+</html>
