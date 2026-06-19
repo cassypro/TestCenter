@@ -393,7 +393,7 @@
             }
         });
 
-        document.getElementById('registrationForm').addEventListener('submit', function(e) {
+        document.getElementById('registrationForm').addEventListener('submit', async function(e) {
             e.preventDefault();
 
             const name = document.getElementById('name').value.trim();
@@ -417,12 +417,6 @@
 
             if (mobile.length < 10) {
                 showError('Please enter a valid contact number!');
-                return;
-            }
-
-            // Check if student ID already exists
-            if (localStorage.getItem(studentid)) {
-                showError('Student ID already exists! Please choose a different one.');
                 return;
             }
 
@@ -458,8 +452,9 @@
                     return;
                 }
 
-                // Store user data in memory for this session
-                sessionStorage.setItem('newStudent', JSON.stringify(data.student));
+                // Store user data in sessionStorage for this session
+                sessionStorage.setItem('currentStudent', JSON.stringify(data.student));
+                sessionStorage.setItem('studentid', studentid);
                 
                 // Show success popup
                 document.getElementById('successPopup').style.display = 'block';
@@ -468,7 +463,7 @@
             } catch (error) {
                 btn.disabled = false;
                 btn.innerHTML = originalText;
-                showError('⚠️ Server error. Please check your internet connection and try again.');
+                showError('⚠️ Server error. Please check your internet connection and try again. Error: ' + error.message);
                 console.error('Registration error:', error);
             }
         });
