@@ -315,7 +315,7 @@
 
                 <div class="form-group">
                     <label for="photo">Passport Size Photo <span style="color: red;">*</span></label>
-                    <input type="file" id="photo" accept="image/*" required>
+                    <input type="file" id="photo" accept="image/*">
                     <div class="preview">
                         <img id="previewImage" alt="Photo Preview">
                     </div>
@@ -426,25 +426,51 @@
                 return;
             }
 
-            // Create student data
-            let studentData = {
-                name: name,
-                age: age,
-                email: email,
-                mobile: mobile,
-                test: test,
-                studentid: studentid,
-                password: password,
-                photo: preview.src || null,
-                registrationDate: new Date().toLocaleString(),
-                testResults: []
-            };
+            // Show loading message
+            const btn = document.querySelector('.btn');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registering...';
 
-            // Save to localStorage
-            localStorage.setItem(studentid, JSON.stringify(studentData));
+            try {
+                // Send registration data to API
+                const response = await fetch('/api/student/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        age: age,
+                        email: email,
+                        mobile: mobile,
+                        test: test,
+                        studentid: studentid,
+                        password: password,
+                        photo: preview.src || null
+                    })
+                });
 
-            // Show success popup
-            document.getElementById('successPopup').style.display = 'block';
+                const data = await response.json();
+
+                if (!data.success) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    showError(data.message || 'Registration failed!');
+                    return;
+                }
+
+                // Store user data in memory for this session
+                sessionStorage.setItem('newStudent', JSON.stringify(data.student));
+                
+                // Show success popup
+                document.getElementById('successPopup').style.display = 'block';
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            } catch (error) {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                showError('⚠️ Server error. Please check your internet connection and try again.');
+                console.error('Registration error:', error);
+            }
         });
 
         function showError(msg) {

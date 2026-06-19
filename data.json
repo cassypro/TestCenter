@@ -1,0 +1,79 @@
+{
+  "students": {},
+  "approvalRequests": {
+    "student:STU001:1781717945638-tgu7ax": {
+      "requestId": "student:STU001:1781717945638-tgu7ax",
+      "studentId": "STU001",
+      "studentName": "Test Student",
+      "testName": "Iq Test",
+      "examCode": null,
+      "approved": true,
+      "timestamp": "2026-06-17T17:40:51.528Z",
+      "approvedAt": "2026-06-17T17:44:55.711Z"
+    },
+    "student:student:1781718230544-idda3e": {
+      "requestId": "student:student:1781718230544-idda3e",
+      "studentId": "student",
+      "studentName": "tushar",
+      "testName": "Neuro Care Test",
+      "examCode": null,
+      "approved": true,
+      "timestamp": "2026-06-17T17:43:52.086Z",
+      "approvedAt": "2026-06-17T17:44:34.045Z"
+    },
+    "student:student:1781718311629-zjfpms": {
+      "requestId": "student:student:1781718311629-zjfpms",
+      "studentId": "student",
+      "studentName": "tushar",
+      "testName": "Neuro Care Test",
+      "examCode": null,
+      "approved": false,
+      "timestamp": "2026-06-17T17:45:13.175Z"
+    },
+    "student:STU001:1781718818015-dkqjm2": {
+      "requestId": "student:STU001:1781718818015-dkqjm2",
+      "studentId": "STU001",
+      "studentName": "Test Student",
+      "testName": "Iq Test",
+      "examCode": null,
+      "approved": false,
+      "timestamp": "2026-06-17T17:57:14.072Z"
+    }
+  },
+  "testResults": {
+    "STU001": {
+      "Iq Test": [
+        {
+          "testName": "Iq Test",
+          "answers": {
+            "0": "31",
+            "1": "Some roses fade quickly",
+            "2": "32",
+            "3": "Sad",
+            "4": "$18,000"
+          },
+          "totalQuestions": 30,
+          "correctAnswers": 5,
+          "score": 17,
+          "submittedAt": "2026-06-17T17:41:44.577Z"
+        },
+        {
+          "testName": "Iq Test",
+          "answers": {
+            "0": "31",
+            "1": "Some roses fade quickly",
+            "2": "32",
+            "3": "Sad",
+            "4": "$18,000"
+          },
+          "totalQuestions": 30,
+          "correctAnswers": 5,
+          "score": 17,
+          "submittedAt": "2026-06-17T17:57:54.930Z"
+        }
+      ]
+    }
+  },
+  "examLinks": {},
+  "adminPassword": "admin123"
+}

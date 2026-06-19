@@ -633,37 +633,38 @@
             localStorage.setItem(APPROVAL_REQUESTS_KEY, JSON.stringify(requests));
         }
 
-        function getPendingTestRequests() {
+        async function getPendingTestRequests() {
+            try {
+                // Fetch from API instead of localStorage
+                const response = await fetch('/api/approvals/pending');
+                const data = await response.json();
+
+                if (data.success && Array.isArray(data.pending)) {
+                    return data.pending.map(req => ({
+                        id: req.requestId,
+                        type: 'student',
+                        status: req.approved ? 'approved' : 'pending',
+                        studentName: req.studentName,
+                        studentEmail: req.studentEmail,
+                        studentMobile: req.studentMobile,
+                        testName: req.testName,
+                        examCode: req.examCode,
+                        requestDate: req.timestamp,
+                        studentId: req.studentId
+                    }));
+                }
+            } catch (error) {
+                console.error('Error fetching pending requests:', error);
+            }
+
+            // Fallback to localStorage if API fails
             const requests = getApprovalRequests();
-            const examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
             const pendingRequests = [];
-            const addedIds = new Set();
 
             Object.keys(requests).forEach(requestId => {
                 const request = requests[requestId];
                 if (request && request.status === 'pending') {
                     pendingRequests.push(request);
-                    addedIds.add(requestId);
-                }
-            });
-
-            Object.keys(examLinks).forEach(code => {
-                const exam = examLinks[code];
-                const requestId = `exam:${code}`;
-                const request = requests[requestId];
-
-                if (exam && exam.approved !== true && !addedIds.has(requestId) && (!request || request.status !== 'approved')) {
-                    pendingRequests.push({
-                        id: requestId,
-                        type: 'group',
-                        status: 'pending',
-                        testName: exam.testType,
-                        examCode: code,
-                        examName: exam.name,
-                        requestDate: exam.createdDate,
-                        waitingStudents: request && Array.isArray(request.waitingStudents) ? request.waitingStudents : []
-                    });
-                    addedIds.add(requestId);
                 }
             });
 
@@ -949,6 +950,8 @@
             displayStudents(filtered);
         }
 
+        let autoRefreshInterval = null;
+
         function updateStatistics() {
             let totalTests = 0;
             let totalScore = 0;
@@ -968,7 +971,31 @@
             document.getElementById('totalTests').textContent = totalTests;
             document.getElementById('avgScore').textContent = 
                 testCount > 0 ? Math.round(totalScore / testCount) + '%' : '0%';
-            document.getElementById('pendingApprovals').textContent = getPendingTestRequests().length;
+            
+            // Update pending approvals count asynchronously
+            getPendingTestRequests().then(requests => {
+                document.getElementById('pendingApprovals').textContent = requests.length;
+            }).catch(() => {
+                document.getElementById('pendingApprovals').textContent = '0';
+            });
+        }
+
+        function startAutoRefresh() {
+            // Auto-refresh pending approvals every 5 seconds
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            autoRefreshInterval = setInterval(() => {
+                showTestAcceptRequests();
+            }, 5000);
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
         }
 
         function logout() {
@@ -1002,8 +1029,8 @@
             showTestAcceptRequests();
         }
 
-        function showTestAcceptRequests() {
-            const pendingRequests = getPendingTestRequests();
+        async function showTestAcceptRequests() {
+            const pendingRequests = await getPendingTestRequests();
 
             let html = '';
             if (pendingRequests.length === 0) {
@@ -1015,35 +1042,32 @@
                 html = `<div style="display:flex; flex-direction:column; gap:15px;">`;
                 pendingRequests.forEach(request => {
                     const isGroup = request.type === 'group';
-                    const waitingStudents = Array.isArray(request.waitingStudents) ? request.waitingStudents : [];
-                    const studentCount = waitingStudents.length;
                     const title = isGroup ? (request.examName || request.examCode || 'Group Exam') : request.studentName;
                     const subtitle = isGroup
-                        ? `<strong>Code:</strong> ${request.examCode || '-'} | <strong>Type:</strong> ${request.testName || '-'} | <strong>Waiting:</strong> ${studentCount} student${studentCount !== 1 ? 's' : ''}`
-                        : `<strong>ID:</strong> ${request.studentId || '-'} | <strong>Test:</strong> ${request.testName || '-'} | <strong>Requested:</strong> ${request.requestDate || '-'}`;
-                    const waitingList = isGroup && studentCount > 0
-                        ? `<div style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">
-                            ${waitingStudents.map(student => `
-                                <div style="background:#fff; padding:8px 10px; border-radius:6px; font-size:13px; color:#555;">
-                                    <strong>${student.studentName}</strong> (${student.studentId}) - ${student.lastSeen || student.joinedAt || ''}
-                                </div>
-                            `).join('')}
-                        </div>`
-                        : '';
+                        ? `<strong>Code:</strong> ${request.examCode || '-'} | <strong>Type:</strong> ${request.testName || '-'}`
+                        : `<strong>Email:</strong> ${request.studentEmail || '-'} | <strong>Mobile:</strong> ${request.studentMobile || '-'} | <strong>Test:</strong> ${request.testName || '-'}`;
+                    const requestDateStr = request.requestDate ? new Date(request.requestDate).toLocaleString() : '-';
 
                     html += `
-                        <div style="background:${isGroup ? '#fff3cd' : '#eef7ff'}; padding:20px; border-radius:8px; border-left:5px solid ${isGroup ? '#ffc107' : '#3498db'};">
+                        <div style="background:#eef7ff; padding:20px; border-radius:8px; border-left:5px solid #3498db;">
                             <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start;">
                                 <div style="flex:1; min-width:220px;">
-                                    <div style="font-weight:700; color:#16213e; margin-bottom:8px;">${title}</div>
+                                    <div style="font-weight:700; color:#16213e; margin-bottom:8px;">📝 ${title}</div>
                                     <div style="font-size:13px; color:#666; margin-bottom:8px;">
                                         ${subtitle}
                                     </div>
-                                    ${waitingList}
+                                    <div style="font-size:12px; color:#999; margin-top:6px;">
+                                        <i class="fas fa-clock"></i> Requested: ${requestDateStr}
+                                    </div>
                                 </div>
-                                <button style="background:#27ae60; color:#fff; border:none; padding:9px 16px; border-radius:6px; cursor:pointer; font-weight:700;" onclick="approveTestRequest('${request.id}')">
-                                    <i class="fas fa-check-circle"></i> Test Accept
-                                </button>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                    <button style="background:#27ae60; color:#fff; border:none; padding:9px 16px; border-radius:6px; cursor:pointer; font-weight:700;" onclick="approveTestRequest('${request.id}')">
+                                        <i class="fas fa-check-circle"></i> Approve
+                                    </button>
+                                    <button style="background:#e74c3c; color:#fff; border:none; padding:9px 16px; border-radius:6px; cursor:pointer; font-weight:700;" onclick="rejectTestRequest('${request.id}')">
+                                        <i class="fas fa-times-circle"></i> Reject
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     `;
@@ -1051,63 +1075,79 @@
                 html += `</div>`;
             }
 
-            document.getElementById('modalTitle').innerText = 'Test Accept Requests';
+            document.getElementById('modalTitle').innerText = '📋 Student Test Requests';
             document.getElementById('modalBody').innerHTML = html;
             document.getElementById('studentModal').style.display = 'block';
+            startAutoRefresh();
         }
 
-        function approveTestRequest(requestId) {
-            const requests = getApprovalRequests();
-            const examLinks = JSON.parse(localStorage.getItem('examLinks') || '{}');
-            let request = requests[requestId];
+        async function approveTestRequest(requestId) {
+            try {
+                // Call API to approve
+                const response = await fetch(`/api/approval/${requestId}/approve`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
 
-            if (!request && requestId.startsWith('exam:')) {
-                const examCode = requestId.replace('exam:', '');
-                const exam = examLinks[examCode];
-                if (!exam) {
-                    alert('Exam not found.');
+                const data = await response.json();
+
+                if (!data.success) {
+                    alert('Error approving request: ' + (data.message || 'Unknown error'));
                     return;
                 }
-                request = {
-                    id: requestId,
-                    type: 'group',
-                    testName: exam.testType,
-                    examCode: examCode,
-                    examName: exam.name,
-                    waitingStudents: []
-                };
-            }
 
-            if (!request) {
-                alert('Request not found.');
+                alert('✅ Test approved! Student can now begin the exam immediately.');
+                showTestAcceptRequests();
+                updateStatistics();
+            } catch (error) {
+                console.error('Error approving test:', error);
+                alert('Server error while approving test. Please try again.');
+            }
+        }
+
+        async function rejectTestRequest(requestId) {
+            if (!confirm('Are you sure you want to reject this test request?')) {
                 return;
             }
 
-            const approvedDate = new Date().toLocaleString();
-            request.status = 'approved';
-            request.approvedDate = approvedDate;
-            request.lastUpdated = approvedDate;
-            requests[requestId] = request;
-            saveApprovalRequests(requests);
+            try {
+                // Call API to reject
+                const response = await fetch(`/api/approval/${requestId}/reject`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
 
-            if (request.type === 'group' && request.examCode && examLinks[request.examCode]) {
-                examLinks[request.examCode].approved = true;
-                localStorage.setItem('examLinks', JSON.stringify(examLinks));
+                const data = await response.json();
+
+                if (!data.success) {
+                    alert('Error rejecting request: ' + (data.message || 'Unknown error'));
+                    return;
+                }
+
+                alert('❌ Test request rejected.');
+                showTestAcceptRequests();
+                updateStatistics();
+            } catch (error) {
+                console.error('Error rejecting test:', error);
+                alert('Server error while rejecting test. Please try again.');
             }
-
-            alert('Test accepted! Students can now begin the test.');
-            showTestAcceptRequests();
-            updateStatistics();
         }
 
-        function approveExamFromDashboard(examCode) {
-            approveTestRequest(`exam:${examCode}`);
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                stopAutoRefresh();
+                localStorage.removeItem('adminLoggedIn');
+                localStorage.removeItem('adminId');
+                window.location.href = 'home.html';
+            }
         }
+
         // Close modal when clicking outside
         window.onclick = function(event) {
             const modal = document.getElementById('studentModal');
             if (event.target == modal) {
                 modal.style.display = 'none';
+                stopAutoRefresh();
             }
         }
 

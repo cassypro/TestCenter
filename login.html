@@ -241,35 +241,59 @@
     </footer>
 
     <script>
-        document.getElementById('loginForm').addEventListener('submit', function(e) {
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
             e.preventDefault();
             
             const studentid = document.getElementById('studentid').value.trim();
             const password = document.getElementById('password').value;
             
-            const studentData = localStorage.getItem(studentid);
-            
-            if (!studentData) {
-                showError('Student ID not found!');
+            if (!studentid || !password) {
+                showError('Please fill all fields!');
                 return;
             }
             
-            const student = JSON.parse(studentData);
-            
-            if (student.password !== password) {
-                showError('Invalid password!');
-                return;
+            const btn = document.querySelector('.btn');
+            const originalText = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Logging in...';
+
+            try {
+                // Call API to login
+                const response = await fetch('/api/student/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ studentid: studentid, password: password })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalText;
+                    showError(data.message || 'Student ID or password is incorrect!');
+                    return;
+                }
+
+                const student = data.student;
+
+                // Store current logged-in student in session storage (not localStorage)
+                sessionStorage.setItem('currentStudent', JSON.stringify(student));
+                sessionStorage.setItem('currentStudentId', studentid);
+                sessionStorage.setItem('currentTestSessionId', `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`);
+                
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                showSuccess('✅ Login successful! Redirecting to dashboard...');
+                
+                setTimeout(() => {
+                    window.location.href = 'test.html';
+                }, 1500);
+            } catch (error) {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                showError('⚠️ Server connection error. Please try again.');
+                console.error('Login error:', error);
             }
-            
-            // Store current logged-in student
-            localStorage.setItem('currentStudent', JSON.stringify(student));
-            localStorage.setItem('currentStudentId', studentid);
-            localStorage.setItem('currentTestSessionId', `${Date.now()}-${Math.random().toString(36).substring(2, 8)}`);
-            
-            showSuccess('Login successful! Wait for admin response before the test starts.');
-            setTimeout(() => {
-                window.location.href = 'test.html';
-            }, 1500);
         });
 
         function showError(msg) {
