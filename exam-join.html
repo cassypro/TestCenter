@@ -14,40 +14,306 @@
         }
 
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #7dd3fc 0%, #38bdf8 40%, #2563eb 100%);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.35), transparent 25%), radial-gradient(circle at 80% 10%, rgba(255,255,255,0.28), transparent 18%), radial-gradient(circle at 10% 80%, rgba(255,255,255,0.2), transparent 20%);
+            pointer-events: none;
+            z-index: 0;
+            animation: skyDrift 18s ease-in-out infinite alternate;
+        }
+
+        .background-effects {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .cloud,
+        .bubble {
+            position: absolute;
+            opacity: 0.9;
+        }
+
+        .cloud {
+            width: 120px;
+            height: 48px;
+            background: rgba(255,255,255,0.78);
+            border-radius: 999px;
+            filter: blur(1px);
+            box-shadow: 0 10px 20px rgba(10, 41, 88, 0.12);
+            animation: drift 20s linear infinite;
+        }
+
+        .cloud::before,
+        .cloud::after {
+            content: '';
+            position: absolute;
+            background: rgba(255,255,255,0.8);
+            border-radius: 50%;
+        }
+
+        .cloud::before {
+            width: 40px;
+            height: 40px;
+            left: 16px;
+            top: -16px;
+        }
+
+        .cloud::after {
+            width: 56px;
+            height: 56px;
+            right: 12px;
+            top: -22px;
+        }
+
+        .cloud-1 { left: -8%; top: 12%; animation-duration: 28s; }
+        .cloud-2 { left: 70%; top: 18%; transform: scale(0.8); animation-duration: 24s; }
+        .cloud-3 { left: 20%; top: 70%; transform: scale(0.7); animation-duration: 26s; }
+
+        .bubble {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.22);
+            color: #0f3c7a;
+            font-weight: 700;
+            font-size: 18px;
+            border: 1px solid rgba(255,255,255,0.34);
+            box-shadow: 0 10px 24px rgba(11, 61, 145, 0.12);
+            animation: rise 16s linear infinite;
+        }
+
+        .bubble span {
+            display: inline-block;
+            transform: translateY(-1px);
+        }
+
+        .bubble-1 { left: 8%; top: 24%; animation-duration: 15s; }
+        .bubble-2 { left: 78%; top: 36%; animation-duration: 18s; }
+        .bubble-3 { left: 24%; top: 55%; animation-duration: 17s; }
+        .bubble-4 { left: 64%; top: 72%; animation-duration: 14s; }
+
+        header,
+        .container,
+        footer {
+            position: relative;
+            z-index: 1;
         }
 
         header {
-            background: linear-gradient(135deg, #0b3d91 0%, #072c6a 100%);
+            background: linear-gradient(135deg, #0d2f5b 0%, #123f74 45%, #0a1c3d 100%);
             color: white;
-            padding: 20px;
+            padding: 24px 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,.25);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at top right, rgba(255,255,255,0.15), transparent 35%);
+            pointer-events: none;
+        }
+
+        .brand {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
             text-align: center;
-            box-shadow: 0 4px 15px rgba(0,0,0,.3);
+            gap: 4px;
+            position: relative;
+            z-index: 1;
+            flex: 1 1 280px;
         }
 
-        header h1 {
-            font-size: 26px;
-            margin-bottom: 5px;
+        .brand h1 {
+            font-size: clamp(18px, 2.2vw, 28px);
+            font-weight: 800;
+            margin: 0;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            text-shadow: 0 0 16px rgba(255,255,255,0.24);
+            animation: glowPulse 2.8s ease-in-out infinite;
         }
 
-        header p {
+        .brand p {
+            font-size: clamp(12px, 1.4vw, 15px);
+            margin: 0;
+            opacity: 0.95;
+            font-weight: 600;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.14);
+            color: white;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid rgba(255,255,255,0.22);
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            background: white;
+            color: #0d2f5b;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0,0,0,.16);
+        }
+
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.16);
+            border: 1px solid rgba(255,255,255,0.28);
+            margin-bottom: 6px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+        }
+
+        .brand-badge i {
+            font-size: 20px;
+            color: #ffe082;
+        }
+
+        .footer-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+            max-width: 1000px;
+            margin: 0 auto;
+            align-items: start;
+        }
+
+        .footer-card {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.16);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: left;
+        }
+
+        .footer-card h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .footer-card p,
+        .footer-card a {
+            color: rgba(255,255,255,0.92);
             font-size: 14px;
-            opacity: 0.9;
+            line-height: 1.7;
+            text-decoration: none;
+        }
+
+        .footer-links {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .footer-links a:hover,
+        .footer-card a:hover {
+            color: #ffe082;
+        }
+
+        .social {
+            display: flex;
+            gap: 12px;
+            margin-top: 10px;
+            justify-content: flex-start;
+        }
+
+        .social a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.12);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .social a:hover {
+            transform: translateY(-2px) scale(1.04);
+            background: rgba(255,255,255,0.2);
+            color: #ffe082;
+        }
+
+        @keyframes glowPulse {
+            0%, 100% { text-shadow: 0 0 10px rgba(255,255,255,0.24); }
+            50% { text-shadow: 0 0 22px rgba(255,255,255,0.4); }
+        }
+
+        @keyframes skyDrift {
+            from { transform: translate3d(-2%, 0, 0); }
+            to { transform: translate3d(2%, 2%, 0); }
+        }
+
+        @keyframes drift {
+            from { transform: translateX(-140px); }
+            to { transform: translateX(120vw); }
+        }
+
+        @keyframes rise {
+            0% { transform: translate3d(0, 120vh, 0) scale(0.7); opacity: 0; }
+            15% { opacity: 0.9; }
+            100% { transform: translate3d(0, -20vh, 0) scale(1.08); opacity: 0; }
         }
 
         .container {
             flex: 1;
-            width: 95%;
-            max-width: 600px;
-            margin: 30px auto;
+            width: min(94%, 620px);
+            margin: 24px auto 32px;
         }
 
         .card {
             background: white;
-            padding: 35px;
+            padding: 28px;
             border-radius: 15px;
             box-shadow: 0 8px 25px rgba(0,0,0,.2);
         }
@@ -170,6 +436,10 @@
         .btn:hover {
             transform: translateY(-2px);
             box-shadow: 0 6px 20px rgba(11, 61, 145, 0.4);
+        }
+
+        .required {
+            color: #dc3545;
         }
 
         .error {
@@ -323,8 +593,13 @@
         }
 
         @media(max-width: 768px) {
+            .container {
+                width: 94%;
+                margin: 20px auto 28px;
+            }
+
             .card {
-                padding: 20px;
+                padding: 22px;
             }
 
             header h1 {
@@ -348,9 +623,30 @@
 </head>
 <body>
 
+    <div class="background-effects" aria-hidden="true">
+        <div class="cloud cloud-1"></div>
+        <div class="cloud cloud-2"></div>
+        <div class="cloud cloud-3"></div>
+        <div class="bubble bubble-1"><span>🧠</span></div>
+        <div class="bubble bubble-2"><span>🐦</span></div>
+        <div class="bubble bubble-3"><span>A</span></div>
+        <div class="bubble bubble-4"><span>123</span></div>
+    </div>
+
     <header>
-        <h1>📖 Join Exam</h1>
-        <p>Test Center - Online Examination</p>
+        <div class="brand">
+            <div class="brand-badge">
+                <i class="fas fa-brain"></i>
+            </div>
+            <h1>SATTYA VIJAYATE BAHU UDDESHIY SEVA BHAVI MANDAL (SANSTHA)</h1>
+            <p>Neuro Care • IQ Assessment • Learning Excellence</p>
+        </div>
+        <nav class="nav-links">
+            <a href="home.html" class="nav-link">Home</a>
+            <a href="index.html" class="nav-link">Registration</a>
+            <a href="login.html" class="nav-link">Student Login</a>
+            <a href="admin-login.html" class="nav-link">Admin</a>
+        </nav>
     </header>
 
     <div class="container">
@@ -393,12 +689,12 @@
             <div id="login" class="tab-content active">
                 <form id="loginForm">
                     <div class="form-group">
-                        <label for="loginStudentId">Student ID <span style="color: red;">*</span></label>
+                        <label for="loginStudentId">Student ID <span class="required">*</span></label>
                         <input type="text" id="loginStudentId" required placeholder="Enter your Student ID">
                     </div>
 
                     <div class="form-group">
-                        <label for="loginPassword">Password <span style="color: red;">*</span></label>
+                        <label for="loginPassword">Password <span class="required">*</span></label>
                         <input type="password" id="loginPassword" required placeholder="Enter your Password">
                     </div>
 
@@ -413,28 +709,28 @@
                 <form id="registerForm">
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="regName">Full Name <span style="color: red;">*</span></label>
+                            <label for="regName">Full Name <span class="required">*</span></label>
                             <input type="text" id="regName" required placeholder="Your name">
                         </div>
 
                         <div class="form-group">
-                            <label for="regAge">Age <span style="color: red;">*</span></label>
+                            <label for="regAge">Age <span class="required">*</span></label>
                             <input type="number" id="regAge" required placeholder="Age" min="1" max="100">
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label for="regEmail">Email ID <span style="color: red;">*</span></label>
+                        <label for="regEmail">Email ID <span class="required">*</span></label>
                         <input type="email" id="regEmail" required placeholder="your@email.com">
                     </div>
 
                     <div class="form-group">
-                        <label for="regMobile">Contact Number <span style="color: red;">*</span></label>
+                        <label for="regMobile">Contact Number <span class="required">*</span></label>
                         <input type="tel" id="regMobile" required placeholder="10-digit number">
                     </div>
 
                     <div class="form-group">
-                        <label for="regPhoto">Passport Size Photo <span style="color: red;">*</span></label>
+                        <label for="regPhoto">Passport Size Photo <span class="required">*</span></label>
                         <input type="file" id="regPhoto" accept="image/*" required>
                         <div class="preview">
                             <img id="photoPreview" alt="Photo">
@@ -443,12 +739,12 @@
 
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="regStudentId">Create Student ID <span style="color: red;">*</span></label>
+                            <label for="regStudentId">Create Student ID <span class="required">*</span></label>
                             <input type="text" id="regStudentId" required placeholder="e.g., STU001">
                         </div>
 
                         <div class="form-group">
-                            <label for="regPassword">Create Password <span style="color: red;">*</span></label>
+                            <label for="regPassword">Create Password <span class="required">*</span></label>
                             <input type="password" id="regPassword" required placeholder="Min 6 chars">
                         </div>
                     </div>
@@ -474,24 +770,49 @@
     </div>
 
     <footer>
-        <h3>Website Developer: Tushar Ingale</h3>
-        <p>Contact: 9356519902</p>
-        <div class="social">
-            <a href="https://instagram.com" target="_blank">
-                <i class="fab fa-instagram"></i>
-            </a>
-            <a href="https://youtube.com" target="_blank">
-                <i class="fab fa-youtube"></i>
-            </a>
-            <a href="https://wa.me/919356519902" target="_blank">
-                <i class="fab fa-whatsapp"></i>
-            </a>
+        <div class="footer-content">
+            <div class="footer-card">
+                <h3><i class="fas fa-brain"></i> Neuro Care Assessment Center</h3>
+                <p>Professional IQ and Neuro Care assessments designed for confident learning, growth, and wellness.</p>
+            </div>
+            <div class="footer-card">
+                <h3><i class="fas fa-link"></i> Quick Links</h3>
+                <div class="footer-links">
+                    <a href="home.html"><i class="fas fa-home"></i> Home</a>
+                    <a href="index.html"><i class="fas fa-user-plus"></i> Registration</a>
+                    <a href="login.html"><i class="fas fa-sign-in-alt"></i> Student Login</a>
+                </div>
+            </div>
+            <div class="footer-card">
+                <h3><i class="fas fa-phone"></i> Contact</h3>
+                <p>+91 93565 19902</p>
+                <p>Website Developer: Tushar Ingale</p>
+                <div class="social">
+                    <a href="https://www.instagram.com/reyansh_look07?igsh=MTdlMXE2Mm83d2wwNA%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" title="Instagram">
+                        <i class="fab fa-instagram"></i>
+                    </a>
+                    <a href="https://youtu.be/nhMWn6x8b28?si=yNzxvQBnLGeh_O1E" target="_blank" rel="noopener noreferrer" title="YouTube">
+                        <i class="fab fa-youtube"></i>
+                    </a>
+                    <a href="https://wa.me/919356519902" target="_blank" rel="noopener noreferrer" title="WhatsApp">
+                        <i class="fab fa-whatsapp"></i>
+                    </a>
+                </div>
+            </div>
         </div>
     </footer>
 
     <script>
         let examCode = null;
         let examData = null;
+
+        function normalizeTestName(testName) {
+            if (!testName) return 'Neuro Care Test';
+            const normalized = testName.toString().trim().toLowerCase();
+            if (normalized === 'iq test' || normalized === 'iqtest' || normalized === 'iq') return 'IQ Test';
+            if (normalized === 'neuro care test' || normalized === 'neurocaretest' || normalized === 'neuro care' || normalized === 'neurocare') return 'Neuro Care Test';
+            return testName;
+        }
 
         function initPage() {
             // Get exam code from URL
@@ -615,14 +936,17 @@
                 const student = data.student;
                 
                 // Store exam context
-                localStorage.setItem('currentStudent', JSON.stringify(student));
+                const studentRecord = { ...student, testResults: student.testResults || [] };
+                localStorage.setItem(studentId, JSON.stringify(studentRecord));
+                localStorage.setItem('currentStudent', JSON.stringify(studentRecord));
                 localStorage.setItem('currentStudentId', studentId);
                 localStorage.setItem('currentExamCode', examCode);
                 localStorage.setItem('currentExamData', JSON.stringify(examData));
-                sessionStorage.setItem('currentStudent', JSON.stringify(student));
+                sessionStorage.setItem('currentStudent', JSON.stringify(studentRecord));
 
                 // Create approval request in database
                 const requestId = `request_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+                const normalizedType = normalizeTestName(examData.testType);
                 
                 const approvalResponse = await fetch('/api/approval/create', {
                     method: 'POST',
@@ -633,7 +957,7 @@
                         studentName: student.name,
                         studentEmail: student.email,
                         studentMobile: student.mobile,
-                        testName: examData.testType,
+                        testName: normalizedType,
                         examCode: examCode
                     })
                 });
@@ -720,14 +1044,17 @@
                 const student = data.student;
 
                 // Store exam context
-                localStorage.setItem('currentStudent', JSON.stringify(student));
+                const studentRecord = { ...student, testResults: student.testResults || [] };
+                localStorage.setItem(studentId, JSON.stringify(studentRecord));
+                localStorage.setItem('currentStudent', JSON.stringify(studentRecord));
                 localStorage.setItem('currentStudentId', studentId);
                 localStorage.setItem('currentExamCode', examCode);
                 localStorage.setItem('currentExamData', JSON.stringify(examData));
-                sessionStorage.setItem('currentStudent', JSON.stringify(student));
+                sessionStorage.setItem('currentStudent', JSON.stringify(studentRecord));
 
                 // Create approval request in database
                 const requestId = `request_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+                const normalizedType = normalizeTestName(examData.testType);
                 const approvalResponse = await fetch('/api/approval/create', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -737,7 +1064,7 @@
                         studentName: student.name,
                         studentEmail: student.email,
                         studentMobile: student.mobile,
-                        testName: examData.testType,
+                        testName: normalizedType,
                         examCode: examCode
                     })
                 });

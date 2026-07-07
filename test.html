@@ -74,6 +74,44 @@
             overflow: hidden;
         }
 
+        .question-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .question-nav .nav-box {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            border: 2px solid #d9d9d9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: #555;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .question-nav .nav-box.active {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+        }
+
+        .question-nav .nav-box.answered {
+            background: #2ecc71;
+            color: white;
+            border-color: #2ecc71;
+        }
+
+        .question-nav .nav-box.unanswered {
+            background: #e74c3c;
+            color: white;
+            border-color: #e74c3c;
+        }
+
         .progress-fill {
             background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
             height: 100%;
@@ -465,6 +503,7 @@
             <div class="progress-bar">
                 <div class="progress-fill" id="progressFill" style="width: 0%"></div>
             </div>
+            <div class="question-nav" id="questionNav"></div>
             <div class="warning-message" id="warningMessage">
                 ⚠️ Time is running out! Please hurry.
             </div>
@@ -503,72 +542,32 @@
         </div>
     </div>
 
+    <script src="neuro-questions.js"></script>
     <script>
         // Test Questions Data - Neuro Care Test
-        const questions = [
-            { en: "I spend quality time with my family.", mr: "मी माझे कुटुंबासोबत दजदार वेळ घालवतो" },
-            { en: "When I am nervous, I can often hear my heartbeat.", mr: "जेव्हा मी चिंता असतो तेव्हा मला अनेकदा माझे हृदयाचे ठोके ऐकू येतात" },
-            { en: "I find it difficult to stop worrying.", mr: "मला काळजी करणे थांबवणे कठीण वाटते" },
-            { en: "With practice, I can be good and skilled in many areas.", mr: "सरावाने, मी अनेक क्षेत्रांमध्ये चांगला आणि कुशल होऊ शकतो" },
-            { en: "I avoid talking about how I feel.", mr: "मी मला कसे वाटते याबाबत बोलणे टाळतो" },
-            { en: "Life doesn't seem worth living.", mr: "आयुष्य जगण्यासारखे वाटत नाही" },
-            { en: "In school/coaching institute, I am encouraged to participate in extracurricular activities or group discussions.", mr: "शाळा/शिक्षण संस्थेत, मला अभ्यास मेतर उपक्रमांमध्ये किंवा गट चर्चांमध्ये भाग घेण्यास प्रोत्साहित केले जाते" },
-            { en: "I am unable to meet my parent's expectations.", mr: "मी माझे पालकांचे अपेक्षा पूर्ण करू शकत नाही" },
-            { en: "I cannot balance academic and extracurricular activities together.", mr: "मी शैक्षणिक आणि अभ्यास मेतर उपक्रमांचा समतोल साधू शकत नाही" },
-            { en: "I have faced humiliation in my school/coaching institute.", mr: "माझ्या शाळेत/शिक्षण संस्थेत मला अपमानाचा सामना करावा लागला आहे" },
-            { en: "I have lost interest in my usual activities.", mr: "माझ्या नेहमीच्या कामांमध्ये मला रस कमी झाला आहे" },
-            { en: "My teachers listen to me when I have something to say.", mr: "जेव्हा मला काही सांगायचे असते तेव्हा माझे शिक्षक माझे ऐकतात" },
-            { en: "I don't understand when something will upset me.", mr: "कधी काहीतरी मला अस्वस्थ करेल हे मला समजत नाही" },
-            { en: "I can't pay attention in class, even if I try.", mr: "मी यत्न केली तरी वगात लक्ष देऊ शकत नाही" },
-            { en: "My friends are helpful.", mr: "माझे मित्र उपयुक्त आहेत" },
-            { en: "My weight impacts the way I feel about myself.", mr: "माझे वजन माझ्या तःबलवर भावनांवर परिणाम करते" },
-            { en: "I don't feel like doing anything.", mr: "मला काहीही करायला नको वाटत" },
-            { en: "When angry, I experience physiological sensations (racing heart, clenched fists).", mr: "राग आल्यावर मला शारीरक संवेदना (हृदयाचे ठोके, मुठी आवळणे) जाणवतात" },
-            { en: "My physical health stresses me out.", mr: "माझ्या शारीरक आरोग्यामुळे मला ताण येतो" },
-            { en: "I have disturbed sleep.", mr: "मला झोपेत अडथळा येतो" },
-            { en: "In the past year, I have often thought of harming myself.", mr: "गेल्या वर्षात, मी अनेकदा तःला इजा करण्याचा विचार केला आहे" },
-            { en: "On most days, I don't feel like going back home.", mr: "बहुतेक दिवस मला घरी परत जायचे वाटत नाही" },
-            { en: "My peers knowingly exclude me from conversations.", mr: "माझे मित्र जाणूनबुजून मला संभाषणातून वगळतात" },
-            { en: "I am often bullied at school/coaching institute.", mr: "शाळेत/शिक्षण संस्थेत मला अनेकदा छेद दिला जातो" },
-            { en: "I am liked by my peers.", mr: "माझे सहकार्यांना/मित्रमैत्रिणींना मी आवडतो" },
-            { en: "I seek support when needed.", mr: "गरज पडल्यास मी मदत मागतो" },
-            { en: "I don't feel like going to school/coaching institute.", mr: "मला शाळेत/कोचिंग संस्थेत जायचे नाहीये" },
-            { en: "I don't feel loved.", mr: "मला प्रेम वाटत नाही" },
-            { en: "I have seen one of my parents being physically aggressive towards the other.", mr: "मी माझे एका पालकाला दुसऱ्यावर शारीरक आक्रमण होताना पाहिले आहे" },
-            { en: "I feel pressure to outperform others academically.", mr: "मला शैक्षणिक दृष्टिकोनातून इतरांपेक्षा चांगले कामगिरी करण्याचे दबाव जाणवते" },
-            { en: "I have been treated differently because of my disability.", mr: "माझ्या अपंगत्वामुळे मला वेगळ्या प्रकारे वागवले गेले आहे" },
-            { en: "I can solve most of my problems.", mr: "मी माझे बहुतेक समस्या सोडवू शकतो" },
-            { en: "I don't have any friends at school/coaching institute.", mr: "शाळेत/शिक्षण संस्थेत माझे कोणतेही मित्र नाहीत" },
-            { en: "I often lash out at people.", mr: "मी अनेकदा लोकांवर चिडते" },
-            { en: "I can perform well in school/coaching institute, if I try.", mr: "मी यत्न केला तर मी शाळेत/शिक्षण संस्थेत चांगले दर्शन करू शकतो" },
-            { en: "I am concerned that I have little to no control over how much I eat.", mr: "मी चिंतित आहे की मी किती खातो यावर माझे फारसे नियंत्रण नाही" },
-            { en: "I have felt uncomfortable due to an adult's touch.", mr: "एखा या प्रौढ व्यक्तीच्या स्पर्शामुळे मला अस्वस्थ वाटले आहे" },
-            { en: "I am quick to cry.", mr: "मी पटकन रडायला लागते" },
-            { en: "I am able to calm myself down when nervous/angry.", mr: "घाबरलेले/रागलेले असताना मी तःला शांत करू शकते" },
-            { en: "I feel neglected at home.", mr: "घरी दु:खित असल्याचे मला वाटते" },
-            { en: "I am worried that something bad might happen.", mr: "मला काळजी वाटते की काहीतरी वाईट घडेल" },
-            { en: "I forget everything before I sit for an exam.", mr: "परीक्षेला बस ापूर्व मी सवकाही विसरतो" },
-            { en: "I often get jealous of other people's possessions.", mr: "मला अनेकदा इतरांच्या मालमत्तेचा हेवा वाटतो" },
-            { en: "My classmates spread rumors about me.", mr: "माझे वर्गमित्र माझ्याबाबत अफवा पसरवतात" },
-            { en: "Lately, I have been feeling more nervous or tensed.", mr: "अलीकडे, मला जास्त चिंता किंवा तणाव वाटत आहे" },
-            { en: "I do not feel comfortable in expressing my emotions in front of my family.", mr: "मला माझे कुटुंबासमोर माझे भावना व्यक्त करण्यास सोयी र वाटत नाही" },
-            { en: "I find it difficult to stay still.", mr: "मला शांत राहणे कठीण जाते" },
-            { en: "I can't cope with my studies.", mr: "मला माझे अभ्यासाचा सामना करता येत नाही" },
-            { en: "I am afraid that an adult will physically harm me.", mr: "मला भीती वाटते की एखादा प्रौढ मला शारीरक इजा करेल" },
-            { en: "My family say hurtful things to me.", mr: "माझे कुटुंब मला दुखावणार्या गो ी सांगते" },
-            { en: "I find myself at loss of words when talking about my feelings.", mr: "माझ्या भावनांबल बोलताना मला शब्द मिळत नाहीत" },
-            { en: "I am unclear about my feelings.", mr: "मला माझ्या भावनांबल ता नसते" },
-            { en: "My peers often make fun of me.", mr: "माझे मित्र अनेकदा माझी चेष्टा करतात" }
-        ];
+        const defaultQuestions = window.NEURO_CARE_QUESTIONS || [];
 
-        const options = [
-            "A. Not true at all / अिजबात खरे नाही",
-            "B. Rarely true / क्षितच खरे",
+        const defaultOptions = [
+            "A. Not true at all / अजिबात खरे नाही",
+            "B. Rarely true / क्वचितच खरे",
             "C. Occasionally true / अधूनमधून खरे",
             "D. Usually true / सहसा खरे",
             "E. Mostly true / बहुतेक खरे"
         ];
 
+        function getQuestionBank() {
+            try {
+                const saved = JSON.parse(localStorage.getItem('neuroQuestionBank') || 'null');
+                if (Array.isArray(saved) && saved.length) {
+                    return saved;
+                }
+            } catch (error) {
+                console.warn('Could not load saved Neuro Care question bank:', error);
+            }
+            return defaultQuestions;
+        }
+
+        let questions = getQuestionBank();
         let currentQuestion = 0;
         let answers = [];
         let timeRemaining = 3600; // 1 hour in seconds
@@ -669,6 +668,14 @@
             waitingScreen.classList.remove('show');
         }
 
+        function normalizeTestName(testName) {
+            if (!testName) return 'Neuro Care Test';
+            const normalized = testName.toString().trim().toLowerCase();
+            if (normalized === 'iq test' || normalized === 'iqtest' || normalized === 'iq') return 'IQ Test';
+            if (normalized === 'neuro care test' || normalized === 'neurocaretest' || normalized === 'neuro care' || normalized === 'neurocare') return 'Neuro Care Test';
+            return testName;
+        }
+
         function showApprovalMessage() {
             // Create approval message
             const msg = document.createElement('div');
@@ -702,11 +709,21 @@
             `;
             document.head.appendChild(style);
             document.body.appendChild(msg);
+            
+            // Auto-remove the message after 1 second
+            setTimeout(() => {
+                msg.remove();
+                style.remove();
+            }, 1000);
         }
 
         function startTest() {
+            questions = getQuestionBank();
             document.getElementById('totalQuestions').textContent = questions.length;
             answers = new Array(questions.length).fill(null);
+            if (!sessionStorage.getItem('examStartedAt')) {
+                sessionStorage.setItem('examStartedAt', new Date().toISOString());
+            }
             renderQuestion();
             startTimer();
         }
@@ -737,6 +754,8 @@
             const q = questions[currentQuestion];
             const questionNum = currentQuestion + 1;
 
+            const answerChoices = q.options || defaultOptions;
+
             let html = `
                 <div class="question-block active">
                     <div class="question-number">Question ${questionNum} of ${questions.length}</div>
@@ -745,12 +764,12 @@
                     <div class="options">
             `;
 
-            options.forEach((opt, idx) => {
+            answerChoices.forEach((opt, idx) => {
                 const checked = answers[currentQuestion] === idx ? 'checked' : '';
                 const selected = answers[currentQuestion] === idx ? 'selected' : '';
                 html += `
                     <label class="option ${selected}">
-                        <input type="radio" name="answer" value="${idx}" ${checked} onchange="selectAnswer(${idx})">
+                        <input type="radio" name="answer" value="${idx}" ${checked} onchange="selectAnswer(${idx}, event)">
                         <span>${opt}</span>
                     </label>
                 `;
@@ -763,10 +782,11 @@
             updateButtonStates();
         }
 
-        function selectAnswer(idx) {
+        function selectAnswer(idx, event) {
             answers[currentQuestion] = idx;
             document.querySelectorAll('.option').forEach(opt => opt.classList.remove('selected'));
             event.target.closest('.option').classList.add('selected');
+            updateQuestionNavigation();
         }
 
         function nextQuestion() {
@@ -793,6 +813,25 @@
             const progress = ((currentQuestion + 1) / questions.length) * 100;
             document.getElementById('progressFill').style.width = progress + '%';
             document.getElementById('currentQuestion').textContent = currentQuestion + 1;
+            updateQuestionNavigation();
+        }
+
+        function updateQuestionNavigation() {
+            const nav = document.getElementById('questionNav');
+            nav.innerHTML = '';
+
+            questions.forEach((_, index) => {
+                const box = document.createElement('div');
+                const isCurrent = index === currentQuestion;
+                const isAnswered = answers[index] !== null && answers[index] !== undefined;
+                box.className = `nav-box ${isCurrent ? 'active' : ''} ${isAnswered ? 'answered' : 'unanswered'}`;
+                box.textContent = index + 1;
+                box.onclick = () => {
+                    currentQuestion = index;
+                    renderQuestion();
+                };
+                nav.appendChild(box);
+            });
         }
 
         function startTimer() {
@@ -846,6 +885,15 @@
                 // Calculate score (number of answered questions)
                 const answeredQuestions = answers.filter(a => a !== null && a !== undefined).length;
                 const scorePercentage = (answeredQuestions / questions.length) * 100;
+                const startedAt = sessionStorage.getItem('examStartedAt') || new Date().toISOString();
+                const submittedAt = new Date().toISOString();
+                const elapsedSeconds = Math.max(1, Math.floor((new Date(submittedAt).getTime() - new Date(startedAt).getTime()) / 1000));
+                const questionSnapshot = questions.map((question, index) => ({
+                    ...question,
+                    selectedAnswer: answers[index],
+                    selectedAnswerText: question.options?.[answers[index]] || null,
+                    correctAnswerText: question.options?.[question.correct] || null
+                }));
 
                 // Submit test to database
                 const response = await fetch('/api/test/submit', {
@@ -857,17 +905,39 @@
                         answers: answers,
                         totalQuestions: questions.length,
                         correctAnswers: answeredQuestions,
-                        score: scorePercentage.toFixed(2)
+                        score: scorePercentage.toFixed(2),
+                        questions: questionSnapshot,
+                        startedAt: startedAt,
+                        submittedAt: submittedAt,
+                        timeSpent: elapsedSeconds
                     })
                 });
 
                 const data = await response.json();
 
                 if (data.success || response.ok) {
+                    const studentRecord = JSON.parse(localStorage.getItem(studentId) || '{}');
+                    studentRecord.testResults = studentRecord.testResults || [];
+                    studentRecord.testResults.unshift({
+                        testName: 'Neuro Care Test',
+                        score: parseFloat(scorePercentage.toFixed(2)),
+                        totalQuestions: questions.length,
+                        percentage: parseFloat(scorePercentage.toFixed(2)),
+                        answers: answers,
+                        questions: questionSnapshot,
+                        startedAt: startedAt,
+                        submittedAt: submittedAt,
+                        timeSpent: elapsedSeconds,
+                        date: new Date().toLocaleString()
+                    });
+                    localStorage.setItem(studentId, JSON.stringify(studentRecord));
+                    localStorage.setItem('currentStudent', JSON.stringify(studentRecord));
+
                     // Clear session storage
                     sessionStorage.removeItem('currentStudent');
                     sessionStorage.removeItem('currentStudentId');
                     sessionStorage.removeItem('currentTestSessionId');
+                    sessionStorage.removeItem('examStartedAt');
                     
                     document.getElementById('questionsContainer').style.display = 'none';
                     document.getElementById('buttonGroup').style.display = 'none';

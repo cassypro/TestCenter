@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 require('dotenv').config();
 
 const app = express();
@@ -14,6 +15,8 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // ==================== MONGODB SETUP ====================
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://testuser:testpass@testcluster.mongodb.net/neuro-care-test?retryWrites=true&w=majority';
+const safeMongoUri = MONGODB_URI.replace(/(mongodb(?:\+srv)?:\/\/[^:]+:)([^@]+)(@)/, '$1*****$3');
+console.log('Using MongoDB URI:', safeMongoUri);
 
 mongoose.connect(MONGODB_URI, {
   useNewUrlParser: true,
@@ -63,10 +66,14 @@ const testResultSchema = new mongoose.Schema({
   studentId: String,
   testName: String,
   answers: Array,
+  questions: Array,
   totalQuestions: Number,
   correctAnswers: Number,
   score: Number,
-  submittedAt: { type: Date, default: Date.now }
+  percentage: Number,
+  startedAt: Date,
+  submittedAt: { type: Date, default: Date.now },
+  timeSpent: Number
 });
 
 // Exam Link Schema
@@ -86,6 +93,43 @@ const Student = mongoose.model('Student', studentSchema);
 const ApprovalRequest = mongoose.model('ApprovalRequest', approvalSchema);
 const TestResult = mongoose.model('TestResult', testResultSchema);
 const ExamLink = mongoose.model('ExamLink', examLinkSchema);
+const ObjectId = mongoose.Types.ObjectId;
+const DATA_FILE = path.join(__dirname, 'data.json');
+
+function readDataFile() {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const raw = fs.readFileSync(DATA_FILE, 'utf8');
+      return JSON.parse(raw);
+    }
+  } catch (error) {
+    console.warn('⚠️ Could not read data.json:', error.message);
+  }
+  return { students: {}, approvalRequests: {}, testResults: {}, examLinks: {}, adminPassword: '1234' };
+}
+
+function getFallbackStudentStore() {
+  const data = readDataFile();
+  return data.students || {};
+}
+
+function getFallbackTestResultStore() {
+  const data = readDataFile();
+  return data.testResults || {};
+}
+
+function flattenFallbackResults(studentId) {
+  const store = getFallbackTestResultStore();
+  const raw = store[studentId];
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw;
+  }
+  if (typeof raw === 'object') {
+    return Object.values(raw).flatMap(item => Array.isArray(item) ? item : []);
+  }
+  return [];
+}
 
 // ==================== STATIC ROUTES ====================
 app.get('/', (req, res) => {
@@ -320,7 +364,7 @@ app.get('/api/exam/links', async (req, res) => {
 // Submit test result
 app.post('/api/test/submit', async (req, res) => {
   try {
-    const { studentId, testName, answers, totalQuestions, correctAnswers, score } = req.body;
+    const { studentId, testName, answers, questions, totalQuestions, correctAnswers, score, percentage, startedAt, submittedAt, timeSpent } = req.body;
 
     if (!studentId || !testName) {
       return res.status(400).json({ success: false, message: 'Missing required fields' });
@@ -330,9 +374,14 @@ app.post('/api/test/submit', async (req, res) => {
       studentId,
       testName,
       answers,
+      questions,
       totalQuestions,
       correctAnswers,
-      score: parseFloat(score)
+      score: parseFloat(score),
+      percentage: percentage !== undefined ? parseFloat(percentage) : parseFloat(score),
+      startedAt: startedAt ? new Date(startedAt) : undefined,
+      submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
+      timeSpent: timeSpent ? Number(timeSpent) : undefined
     });
 
     await result.save();
@@ -345,7 +394,8 @@ app.post('/api/test/submit', async (req, res) => {
           testResults: {
             testName,
             score: parseFloat(score),
-            date: new Date()
+            percentage: percentage !== undefined ? parseFloat(percentage) : parseFloat(score),
+            date: submittedAt ? new Date(submittedAt).toLocaleString() : new Date().toLocaleString()
           }
         }
       },
@@ -363,7 +413,20 @@ app.get('/api/test/results/:studentId', async (req, res) => {
   try {
     const { studentId } = req.params;
     const results = await TestResult.find({ studentId }).sort({ submittedAt: -1 });
-    res.json({ success: true, results });
+    const mongoResults = Array.isArray(results)
+      ? results.map(result => (result && result.toObject ? result.toObject() : result))
+      : [];
+    const fallbackResults = flattenFallbackResults(studentId);
+    const mergedResults = [...mongoResults];
+
+    fallbackResults.forEach(result => {
+      const duplicate = mergedResults.some(r =>
+        r.testName === result.testName && String(r.date) === String(result.date) && String(r.score) === String(result.score)
+      );
+      if (!duplicate) mergedResults.push(result);
+    });
+
+    res.json({ success: true, results: mergedResults });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -427,8 +490,90 @@ app.get('/api/admin/students/search', async (req, res) => {
 // Get all students
 app.get('/api/admin/students', async (req, res) => {
   try {
-    const students = await Student.find().sort({ registrationDate: -1 });
-    res.json({ success: true, students });
+    let students = await Student.find().sort({ registrationDate: -1 });
+    const fallbackStudents = Object.values(getFallbackStudentStore());
+    const fallbackTestResultsStore = getFallbackTestResultStore();
+
+    const mergedStudents = [];
+    const seenIds = new Set();
+
+    students.forEach(student => {
+      const plain = student && student.toObject ? student.toObject() : student;
+      const studentId = plain.studentid;
+      const fallbackResults = flattenFallbackResults(studentId);
+      const currentResults = Array.isArray(plain.testResults) ? plain.testResults : [];
+      const mergedResults = [...currentResults];
+      fallbackResults.forEach(result => {
+        const duplicate = mergedResults.some(r =>
+          r.testName === result.testName && String(r.date) === String(result.date) && String(r.score) === String(result.score)
+        );
+        if (!duplicate) mergedResults.push(result);
+      });
+      mergedStudents.push({
+        ...plain,
+        testResults: mergedResults,
+        _id: plain._id?.toString?.() || plain.studentid || plain._id
+      });
+      if (studentId) seenIds.add(studentId);
+    });
+
+    fallbackStudents.forEach(fallback => {
+      if (!fallback || !fallback.studentid || seenIds.has(fallback.studentid)) return;
+      const studentId = fallback.studentid;
+      const currentResults = Array.isArray(fallback.testResults) ? fallback.testResults : [];
+      const fallbackResults = flattenFallbackResults(studentId);
+      const mergedResults = [...currentResults];
+      fallbackResults.forEach(result => {
+        const duplicate = mergedResults.some(r =>
+          r.testName === result.testName && String(r.date) === String(result.date) && String(r.score) === String(result.score)
+        );
+        if (!duplicate) mergedResults.push(result);
+      });
+      mergedStudents.push({
+        ...fallback,
+        testResults: mergedResults,
+        _id: fallback._id || fallback.studentid
+      });
+    });
+
+    res.json({ success: true, students: mergedStudents });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Delete single student by studentid or _id (admin)
+app.delete('/api/admin/student/:studentId', async (req, res) => {
+  try {
+    const { studentId } = req.params;
+    if (!studentId) return res.status(400).json({ success: false, message: 'Missing studentId' });
+
+    let query = { studentid: studentId };
+    if (ObjectId.isValid(studentId)) {
+      query = { $or: [{ studentid: studentId }, { _id: ObjectId(studentId) }] };
+    }
+
+    const deleted = await Student.findOneAndDelete(query);
+    if (deleted) {
+      await TestResult.deleteMany({ studentId: deleted.studentid });
+      return res.json({ success: true, message: 'Student deleted' });
+    }
+
+    res.status(404).json({ success: false, message: 'Student not found' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Clear all students, test results and approvals (admin)
+app.delete('/api/admin/students', async (req, res) => {
+  try {
+    await Student.deleteMany({});
+    await TestResult.deleteMany({});
+    await ApprovalRequest.deleteMany({});
+    await ExamLink.deleteMany({});
+
+    res.json({ success: true, message: 'All student data cleared' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

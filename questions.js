@@ -638,7 +638,7 @@ const questions = {
             correctAnswer: null
         }
     ],
-    "Iq Test": [
+    "IQ Test": [
         {
             id: 1,
             question: "What is 15 + 27?",
@@ -650,14 +650,6 @@ const questions = {
             question: "If a triangle has angles 60°, 60°, and 60°, what type of triangle is it?",
             options: ["A. Right Triangle", "B. Equilateral Triangle", "C. Isosceles Triangle", "D. Scalene Triangle"],
             correctAnswer: 1
-        }
-    ],
-    "Phase Test": [
-        {
-            id: 1,
-            question: "Sample Question 1",
-            options: ["A. Option 1", "B. Option 2", "C. Option 3", "D. Option 4"],
-            correctAnswer: 0
         }
     ]
 };

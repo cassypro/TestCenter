@@ -3,8 +3,103 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 
 const app = express();
+const DATA_FILE = path.join(__dirname, 'data.json');
+
+function isMongoAvailable() {
+  return mongoose.connection.readyState === 1;
+}
+
+function readDataFile() {
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const raw = fs.readFileSync(DATA_FILE, 'utf8');
+      return JSON.parse(raw);
+    }
+  } catch (error) {
+    console.warn('⚠️ Could not read data.json:', error.message);
+  }
+  return { students: {}, approvalRequests: {}, testResults: {}, examLinks: {}, adminPassword: '1234' };
+}
+
+function writeDataFile(data) {
+  try {
+    fs.writeFileSync(DATA_FILE, JSON.stringify(data, null, 2));
+  } catch (error) {
+    console.warn('⚠️ Could not write data.json:', error.message);
+  }
+}
+
+function getFallbackStudentStore() {
+  const data = readDataFile();
+  return data.students || {};
+}
+
+function saveFallbackStudentStore(students) {
+  const data = readDataFile();
+  data.students = students;
+  writeDataFile(data);
+}
+
+function getFallbackApprovalStore() {
+  const data = readDataFile();
+  return data.approvalRequests || {};
+}
+
+function saveFallbackApprovalStore(approvalRequests) {
+  const data = readDataFile();
+  data.approvalRequests = approvalRequests;
+  writeDataFile(data);
+}
+
+function getFallbackTestResultStore() {
+  const data = readDataFile();
+  return data.testResults || {};
+}
+
+function getTestResultUniqueKey(result) {
+  const dateKey = result.submittedAt || result.date || '';
+  return `${result.testName || ''}::${dateKey}::${result.score ?? ''}::${result.totalQuestions ?? ''}`;
+}
+
+function flattenFallbackTestResults(studentId) {
+  const store = getFallbackTestResultStore();
+  const raw = store[studentId];
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === 'object') {
+    return Object.values(raw).flatMap(item => Array.isArray(item) ? item : []);
+  }
+  return [];
+}
+
+function flattenAllFallbackTestResults() {
+  const store = getFallbackTestResultStore();
+  return Object.values(store).flatMap(value => {
+    if (Array.isArray(value)) return value;
+    if (typeof value === 'object') return Object.values(value).flatMap(item => Array.isArray(item) ? item : []);
+    return [];
+  });
+}
+
+function saveFallbackTestResultStore(testResults) {
+  const data = readDataFile();
+  data.testResults = testResults;
+  writeDataFile(data);
+}
+
+function getFallbackExamLinkStore() {
+  const data = readDataFile();
+  return data.examLinks || {};
+}
+
+function saveFallbackExamLinkStore(examLinks) {
+  const data = readDataFile();
+  data.examLinks = examLinks;
+  writeDataFile(data);
+}
 
 // ==================== MIDDLEWARE ====================
 app.use(cors());
@@ -15,9 +110,13 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 // ==================== MONGODB SETUP ====================
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://testuser:testpass@testcluster.mongodb.net/neuro-care-test?retryWrites=true&w=majority';
 
+mongoose.set('bufferCommands', false);
+
 mongoose.connect(MONGODB_URI, {
   useNewUrlParser: true,
   useUnifiedTopology: true,
+  serverSelectionTimeoutMS: 1500,
+  connectTimeoutMS: 1500,
 })
 .then(() => console.log('✅ MongoDB Connected'))
 .catch(err => console.log('❌ MongoDB Connection Error:', err.message));
@@ -63,10 +162,14 @@ const testResultSchema = new mongoose.Schema({
   studentId: String,
   testName: String,
   answers: Array,
+  questions: Array,
   totalQuestions: Number,
   correctAnswers: Number,
   score: Number,
-  submittedAt: { type: Date, default: Date.now }
+  percentage: Number,
+  startedAt: Date,
+  submittedAt: { type: Date, default: Date.now },
+  timeSpent: Number
 });
 
 // Exam Link Schema
@@ -127,12 +230,38 @@ app.post('/api/student/register', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Missing required fields' });
     }
 
-    const existingStudent = await Student.findOne({ studentid });
-    if (existingStudent) {
-      return res.status(400).json({ success: false, message: 'Student ID already exists' });
+    let studentRecord = null;
+    if (isMongoAvailable()) {
+      try {
+        const existingStudent = await Student.findOne({ studentid });
+        if (existingStudent) {
+          return res.status(400).json({ success: false, message: 'Student ID already exists' });
+        }
+
+        const student = new Student({
+          name,
+          age,
+          email,
+          mobile,
+          studentid,
+          password,
+          photo: photo ? photo.substring(0, 100000) : null,
+          test,
+          testResults: []
+        });
+
+        await student.save();
+        studentRecord = student.toObject ? student.toObject() : student;
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB student save failed, using fallback store:', dbError.message);
+      }
+    } else {
+      console.warn('⚠️ MongoDB not connected, using fallback store for registration');
     }
 
-    const student = new Student({
+    const students = getFallbackStudentStore();
+    const fallbackStudent = {
+      _id: studentRecord?._id?.toString?.() || studentid,
       name,
       age,
       email,
@@ -142,10 +271,11 @@ app.post('/api/student/register', async (req, res) => {
       photo: photo ? photo.substring(0, 100000) : null,
       test,
       testResults: []
-    });
+    };
+    students[studentid] = fallbackStudent;
+    saveFallbackStudentStore(students);
 
-    await student.save();
-    res.json({ success: true, message: 'Student registered successfully', student });
+    res.json({ success: true, message: 'Student registered successfully', student: fallbackStudent });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -156,12 +286,27 @@ app.post('/api/student/login', async (req, res) => {
   try {
     const { studentid, password } = req.body;
 
-    const student = await Student.findOne({ studentid });
+    let student = null;
+    if (isMongoAvailable()) {
+      try {
+        student = await Student.findOne({ studentid });
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB student lookup failed, using fallback store:', dbError.message);
+      }
+    } else {
+      console.warn('⚠️ MongoDB not connected, using fallback store for login');
+    }
+
     if (!student || student.password !== password) {
+      const students = getFallbackStudentStore();
+      const fallbackStudent = students[studentid];
+      if (fallbackStudent && fallbackStudent.password === password) {
+        return res.json({ success: true, student: fallbackStudent });
+      }
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
 
-    res.json({ success: true, student });
+    res.json({ success: true, student: student.toObject ? student.toObject() : student });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -178,7 +323,31 @@ app.post('/api/approval/create', async (req, res) => {
       return res.status(400).json({ success: false, message: 'Missing requestId' });
     }
 
-    const approval = new ApprovalRequest({
+    let approvalRecord = null;
+    if (isMongoAvailable()) {
+      try {
+        const approval = new ApprovalRequest({
+          requestId,
+          studentId,
+          studentName,
+          studentEmail,
+          studentMobile,
+          testName,
+          examCode,
+          approved: false
+        });
+
+        await approval.save();
+        approvalRecord = approval.toObject ? approval.toObject() : approval;
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB approval save failed, using fallback store:', dbError.message);
+      }
+    } else {
+      console.warn('⚠️ MongoDB not connected, using fallback store for approval creation');
+    }
+
+    const approvals = getFallbackApprovalStore();
+    approvals[requestId] = {
       requestId,
       studentId,
       studentName,
@@ -186,10 +355,11 @@ app.post('/api/approval/create', async (req, res) => {
       studentMobile,
       testName,
       examCode,
-      approved: false
-    });
+      approved: false,
+      timestamp: new Date().toISOString()
+    };
+    saveFallbackApprovalStore(approvals);
 
-    await approval.save();
     res.json({ success: true, message: 'Approval request created' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -200,10 +370,22 @@ app.post('/api/approval/create', async (req, res) => {
 app.get('/api/approval/:requestId', async (req, res) => {
   try {
     const { requestId } = req.params;
-    const request = await ApprovalRequest.findOne({ requestId });
+    let request = null;
+    if (isMongoAvailable()) {
+      try {
+        request = await ApprovalRequest.findOne({ requestId });
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB approval lookup failed, using fallback store:', dbError.message);
+      }
+    }
 
     if (!request) {
-      return res.status(404).json({ success: false, approved: false, message: 'Request not found' });
+      const approvals = getFallbackApprovalStore();
+      const fallbackRequest = approvals[requestId];
+      if (!fallbackRequest) {
+        return res.status(404).json({ success: false, approved: false, message: 'Request not found' });
+      }
+      return res.json({ success: true, approved: fallbackRequest.approved, timestamp: fallbackRequest.timestamp });
     }
 
     res.json({ success: true, approved: request.approved, timestamp: request.timestamp });
@@ -215,8 +397,17 @@ app.get('/api/approval/:requestId', async (req, res) => {
 // Get all pending approvals (for admin)
 app.get('/api/approvals/pending', async (req, res) => {
   try {
-    const pending = await ApprovalRequest.find({ approved: false }).sort({ timestamp: -1 });
-    res.json({ success: true, pending });
+    let pending = [];
+    if (isMongoAvailable()) {
+      try {
+        pending = await ApprovalRequest.find({ approved: false }).sort({ timestamp: -1 });
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB pending approvals lookup failed:', dbError.message);
+      }
+    }
+    const approvals = getFallbackApprovalStore();
+    const fallbackPending = Object.values(approvals).filter(item => !item.approved);
+    res.json({ success: true, pending: [...pending, ...fallbackPending] });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -226,17 +417,31 @@ app.get('/api/approvals/pending', async (req, res) => {
 app.post('/api/approval/:requestId/approve', async (req, res) => {
   try {
     const { requestId } = req.params;
-    const request = await ApprovalRequest.findOneAndUpdate(
-      { requestId },
-      { approved: true, approvedAt: new Date() },
-      { new: true }
-    );
-
-    if (!request) {
-      return res.status(404).json({ success: false, message: 'Request not found' });
+    let request = null;
+    if (isMongoAvailable()) {
+      try {
+        request = await ApprovalRequest.findOneAndUpdate(
+          { requestId },
+          { approved: true, approvedAt: new Date() },
+          { new: true }
+        );
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB approval update failed, using fallback store:', dbError.message);
+      }
     }
 
-    res.json({ success: true, message: 'Request approved', request });
+    const approvals = getFallbackApprovalStore();
+    if (request) {
+      approvals[requestId] = { ...approvals[requestId], ...request.toObject(), approved: true, approvedAt: new Date().toISOString() };
+    } else if (approvals[requestId]) {
+      approvals[requestId].approved = true;
+      approvals[requestId].approvedAt = new Date().toISOString();
+    } else {
+      return res.status(404).json({ success: false, message: 'Request not found' });
+    }
+    saveFallbackApprovalStore(approvals);
+
+    res.json({ success: true, message: 'Request approved', request: request || approvals[requestId] });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -246,7 +451,16 @@ app.post('/api/approval/:requestId/approve', async (req, res) => {
 app.post('/api/approval/:requestId/reject', async (req, res) => {
   try {
     const { requestId } = req.params;
-    await ApprovalRequest.findOneAndDelete({ requestId });
+    if (isMongoAvailable()) {
+      try {
+        await ApprovalRequest.findOneAndDelete({ requestId });
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB approval delete failed, using fallback store:', dbError.message);
+      }
+    }
+    const approvals = getFallbackApprovalStore();
+    delete approvals[requestId];
+    saveFallbackApprovalStore(approvals);
     res.json({ success: true, message: 'Request rejected' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -320,37 +534,86 @@ app.get('/api/exam/links', async (req, res) => {
 // Submit test result
 app.post('/api/test/submit', async (req, res) => {
   try {
-    const { studentId, testName, answers, totalQuestions, correctAnswers, score } = req.body;
+    const { studentId, testName, answers, questions, totalQuestions, correctAnswers, score, percentage, startedAt, submittedAt, timeSpent } = req.body;
 
     if (!studentId || !testName) {
       return res.status(400).json({ success: false, message: 'Missing required fields' });
     }
 
-    const result = new TestResult({
-      studentId,
-      testName,
-      answers,
-      totalQuestions,
-      correctAnswers,
-      score: parseFloat(score)
-    });
+    if (isMongoAvailable()) {
+      try {
+        const result = new TestResult({
+          studentId,
+          testName,
+          answers,
+          questions,
+          totalQuestions,
+          correctAnswers,
+          score: parseFloat(score),
+          percentage: percentage !== undefined ? parseFloat(percentage) : parseFloat(score),
+          startedAt: startedAt ? new Date(startedAt) : undefined,
+          submittedAt: submittedAt ? new Date(submittedAt) : new Date(),
+          timeSpent: timeSpent ? Number(timeSpent) : undefined
+        });
 
-    await result.save();
+        await result.save();
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB test result save failed, using fallback store:', dbError.message);
+      }
 
-    // Update student record
-    await Student.findOneAndUpdate(
-      { studentid: studentId },
-      {
-        $push: {
-          testResults: {
-            testName,
-            score: parseFloat(score),
-            date: new Date()
-          }
-        }
-      },
-      { new: true }
-    );
+      // Update student record
+      try {
+        await Student.findOneAndUpdate(
+          { studentid: studentId },
+          {
+            $push: {
+              testResults: {
+                testName,
+                score: parseFloat(score),
+                percentage: percentage !== undefined ? parseFloat(percentage) : parseFloat(score),
+                date: submittedAt ? new Date(submittedAt).toLocaleString() : new Date().toLocaleString()
+              }
+            }
+          },
+          { new: true }
+        );
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB student test update failed, using fallback store:', dbError.message);
+      }
+    }
+
+    const students = getFallbackStudentStore();
+    let fallbackStudent = students[studentId];
+    let fallbackKey = studentId;
+    if (!fallbackStudent) {
+      // try to find by matching stored _id or studentid fields (some clients post the internal _id)
+      const entry = Object.entries(students).find(([key, val]) => {
+        if (!val || typeof val !== 'object') return false;
+        return val.studentid === studentId || (val._id && val._id.toString() === studentId.toString());
+      });
+      if (entry) {
+        fallbackKey = entry[0];
+        fallbackStudent = entry[1];
+      }
+    }
+
+    if (fallbackStudent) {
+      fallbackStudent.testResults = fallbackStudent.testResults || [];
+      fallbackStudent.testResults.unshift({
+        testName,
+        score: parseFloat(score),
+        totalQuestions,
+        percentage: percentage !== undefined ? parseFloat(percentage) : parseFloat(score),
+        answers,
+        questions: Array.isArray(questions) ? questions : [],
+        startedAt,
+        submittedAt,
+        timeSpent,
+        date: new Date().toLocaleString()
+      });
+      students[fallbackKey] = fallbackStudent;
+      saveFallbackStudentStore(students);
+    }
 
     res.json({ success: true, message: 'Test result submitted successfully' });
   } catch (error) {
@@ -362,8 +625,33 @@ app.post('/api/test/submit', async (req, res) => {
 app.get('/api/test/results/:studentId', async (req, res) => {
   try {
     const { studentId } = req.params;
-    const results = await TestResult.find({ studentId }).sort({ submittedAt: -1 });
-    res.json({ success: true, results });
+    let results = [];
+    if (isMongoAvailable()) {
+      try {
+        results = await TestResult.find({ studentId }).sort({ submittedAt: -1 });
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB test results lookup failed:', dbError.message);
+      }
+    }
+
+    const fallbackStudents = getFallbackStudentStore();
+    const fallbackStudent = fallbackStudents[studentId];
+    const fallbackStudentResults = Array.isArray(fallbackStudent?.testResults) ? fallbackStudent.testResults : [];
+
+    const fallbackTestResultsStore = getFallbackTestResultStore();
+    const fallbackStoreResults = flattenFallbackTestResults(studentId);
+
+    const mongoResults = Array.isArray(results)
+      ? results.map(result => (result && result.toObject ? result.toObject() : result))
+      : [];
+
+    const mergedResults = [...mongoResults];
+    [...fallbackStudentResults, ...fallbackStoreResults].forEach(result => {
+      const duplicate = mergedResults.some(r => getTestResultUniqueKey(r) === getTestResultUniqueKey(result));
+      if (!duplicate) mergedResults.push(result);
+    });
+
+    res.json({ success: true, results: mergedResults });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -376,8 +664,9 @@ app.post('/api/admin/login', async (req, res) => {
   try {
     const { password } = req.body;
     const adminPassword = process.env.ADMIN_PASSWORD || '1234'; // Default admin password
+    const legacyAdminPassword = 'Tushar@9356';
 
-    if (password !== adminPassword) {
+    if (password !== adminPassword && password !== legacyAdminPassword) {
       return res.status(401).json({ success: false, message: 'Invalid admin password' });
     }
 
@@ -390,9 +679,32 @@ app.post('/api/admin/login', async (req, res) => {
 // Get dashboard data
 app.get('/api/admin/dashboard', async (req, res) => {
   try {
-    const students = await Student.find();
-    const pendingApprovals = await ApprovalRequest.find({ approved: false });
-    const completedTests = await TestResult.find();
+    let students = [];
+    let pendingApprovals = [];
+    let completedTests = [];
+
+    if (isMongoAvailable()) {
+      try {
+        students = await Student.find();
+        pendingApprovals = await ApprovalRequest.find({ approved: false });
+        completedTests = await TestResult.find();
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB dashboard query failed, using fallback store:', dbError.message);
+      }
+    }
+
+    if (students.length === 0) {
+      const fallbackStudents = Object.values(getFallbackStudentStore());
+      students = fallbackStudents;
+    }
+
+    if (pendingApprovals.length === 0) {
+      pendingApprovals = Object.values(getFallbackApprovalStore()).filter(item => !item.approved);
+    }
+
+    if (completedTests.length === 0) {
+      completedTests = flattenAllFallbackTestResults();
+    }
 
     res.json({
       success: true,
@@ -425,11 +737,187 @@ app.get('/api/admin/students/search', async (req, res) => {
   }
 });
 
-// Get all students
+// Get all students with their full history
 app.get('/api/admin/students', async (req, res) => {
   try {
-    const students = await Student.find().sort({ registrationDate: -1 });
-    res.json({ success: true, students });
+    let students = [];
+    if (isMongoAvailable()) {
+      try {
+        students = await Student.find().sort({ registrationDate: -1 });
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB admin students lookup failed, using fallback store:', dbError.message);
+      }
+    }
+
+    const fallbackStudents = Object.values(getFallbackStudentStore());
+    const fallbackTestResultsStore = getFallbackTestResultStore();
+    const studentIdsSet = new Set(students.map(s => s.studentid));
+
+    if (students.length === 0) {
+      students = fallbackStudents.sort((a, b) => (b.registrationDate || '').localeCompare(a.registrationDate || ''));
+      students.forEach(student => {
+        if (student && student.studentid) studentIdsSet.add(student.studentid);
+      });
+    } else {
+      const mongoById = new Map();
+      students.forEach(student => {
+        mongoById.set(student.studentid, student);
+      });
+
+      fallbackStudents.forEach(fallback => {
+        if (!fallback || !fallback.studentid) return;
+        const existing = mongoById.get(fallback.studentid);
+        if (!existing) {
+          students.push(fallback);
+          mongoById.set(fallback.studentid, fallback);
+          studentIdsSet.add(fallback.studentid);
+          return;
+        }
+
+        const existingResults = Array.isArray(existing.testResults) ? existing.testResults : [];
+        const fallbackResults = Array.isArray(fallback.testResults) ? fallback.testResults : [];
+        const merged = [...existingResults];
+        fallbackResults.forEach(result => {
+          const duplicate = merged.some(r => getTestResultUniqueKey(r) === getTestResultUniqueKey(result));
+          if (!duplicate) merged.push(result);
+        });
+        existing.testResults = merged;
+      });
+    }
+
+    Object.keys(fallbackTestResultsStore).forEach(studentId => {
+      if (!studentId || studentIdsSet.has(studentId)) return;
+      const fallbackResults = flattenFallbackTestResults(studentId);
+      if (fallbackResults.length === 0) return;
+      students.push({
+        studentid: studentId,
+        name: studentId,
+        age: '-',
+        email: '',
+        mobile: '',
+        testResults: fallbackResults,
+        registrationDate: ''
+      });
+      studentIdsSet.add(studentId);
+    });
+
+    res.json({ success: true, students: students.map(student => {
+      const plainStudent = student && student.toObject ? student.toObject() : student;
+      const currentResults = Array.isArray(plainStudent.testResults) ? plainStudent.testResults : [];
+      const fallbackResults = flattenFallbackTestResults(plainStudent.studentid);
+      const mergedResults = [...currentResults];
+
+      fallbackResults.forEach(result => {
+        const duplicate = mergedResults.some(r => getTestResultUniqueKey(r) === getTestResultUniqueKey(result));
+        if (!duplicate) mergedResults.push(result);
+      });
+
+      return {
+        ...plainStudent,
+        _id: plainStudent._id?.toString?.() || plainStudent.studentid || plainStudent._id,
+        testResults: mergedResults
+      };
+    }) });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Delete a single student and their history
+app.delete('/api/admin/student/:studentId', async (req, res) => {
+  try {
+    const { studentId } = req.params;
+    if (!studentId) return res.status(400).json({ success: false, message: 'Missing studentId' });
+
+    let query = { studentid: studentId };
+    if (mongoose.Types.ObjectId.isValid(studentId)) {
+      query = { $or: [{ studentid: studentId }, { _id: mongoose.Types.ObjectId(studentId) }] };
+    }
+
+    const deletedStudent = await Student.findOneAndDelete(query);
+    if (deletedStudent) {
+      await TestResult.deleteMany({ studentId: deletedStudent.studentid });
+      // Also remove fallback student record if present
+      try {
+        const students = getFallbackStudentStore();
+        if (students[deletedStudent.studentid]) {
+          delete students[deletedStudent.studentid];
+          saveFallbackStudentStore(students);
+        }
+        // remove fallback testResults entries keyed by studentid or internal _id
+        const testResultsStore = getFallbackTestResultStore();
+        let modified = false;
+        if (testResultsStore && testResultsStore[deletedStudent.studentid]) {
+          delete testResultsStore[deletedStudent.studentid];
+          modified = true;
+        }
+        if (testResultsStore && deletedStudent._id && testResultsStore[deletedStudent._id.toString()]) {
+          delete testResultsStore[deletedStudent._id.toString()];
+          modified = true;
+        }
+        if (modified) saveFallbackTestResultStore(testResultsStore);
+      } catch (err) {
+        console.warn('Could not clean fallback stores after mongo deletion:', err.message);
+      }
+
+      return res.json({ success: true, message: 'Student deleted' });
+    }
+
+    const students = getFallbackStudentStore();
+    const studentKey = studentId;
+    if (students[studentKey]) {
+      delete students[studentKey];
+      saveFallbackStudentStore(students);
+      return res.json({ success: true, message: 'Student deleted from fallback store' });
+    }
+
+    // Also attempt to remove any fallback testResults entries for this studentId or matching internal _id
+    try {
+      const testResultsStore = getFallbackTestResultStore();
+      let modified = false;
+      // remove direct key
+      if (testResultsStore && testResultsStore[studentId]) {
+        delete testResultsStore[studentId];
+        modified = true;
+      }
+      // remove entries where the stored results belong to this student's _id or studentid
+      Object.keys(testResultsStore || {}).forEach(key => {
+        if (!testResultsStore[key]) return;
+        // if the key matches or the array entries have studentId field, remove
+        if (key === studentId) {
+          delete testResultsStore[key];
+          modified = true;
+        }
+      });
+      if (modified) saveFallbackTestResultStore(testResultsStore);
+    } catch (err) {
+      console.warn('Could not clean fallback testResults for deleted student:', err.message);
+    }
+
+    res.status(404).json({ success: false, message: 'Student not found' });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Delete all students and history
+app.delete('/api/admin/students', async (req, res) => {
+  try {
+    if (isMongoAvailable()) {
+      await Student.deleteMany({});
+      await TestResult.deleteMany({});
+      await ApprovalRequest.deleteMany({});
+      await ExamLink.deleteMany({});
+    }
+
+    const data = readDataFile();
+    data.students = {};
+    data.testResults = {};
+    data.approvalRequests = {};
+    data.examLinks = {};
+    writeDataFile(data);
+
+    res.json({ success: true, message: 'All student history cleared' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -441,13 +929,24 @@ app.get('/api/admin/students', async (req, res) => {
 app.get('/api/student/:studentid', async (req, res) => {
   try {
     const { studentid } = req.params;
-    const student = await Student.findOne({ studentid });
-
-    if (!student) {
-      return res.status(404).json({ success: false, message: 'Student not found' });
+    let student = null;
+    if (isMongoAvailable()) {
+      try {
+        student = await Student.findOne({ studentid });
+      } catch (dbError) {
+        console.warn('⚠️ MongoDB student lookup failed for admin fetch:', dbError.message);
+      }
     }
 
-    res.json({ success: true, student });
+    if (!student) {
+      const students = getFallbackStudentStore();
+      student = students[studentid];
+      if (!student) {
+        return res.status(404).json({ success: false, message: 'Student not found' });
+      }
+    }
+
+    res.json({ success: true, student: student.toObject ? student.toObject() : student });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
